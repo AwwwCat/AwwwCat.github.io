@@ -1,108 +1,3055 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-
+<html lang="zh-CN" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="AwwwCat 的个人博客：日志、项目与前端小游戏。">
-    <title>AwwwCat 个人博客</title>
-    <link rel="stylesheet" href="./css/navigation_bar.css">
-    <link rel="stylesheet" href="./css/home.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="AwwwCat 的个人博客与项目展示：效率工具、设计工具、开源 CLI 与数据可视化。">
+    <meta name="theme-color" id="theme-color" content="#eef1f6">
+    <title>AwwwCat · 个人博客与项目</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234f6ef7'/%3E%3Ctext x='32' y='43' font-family='system-ui,sans-serif' font-size='30' font-weight='700' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+    <script>
+        // 在样式加载前确定主题，避免深色模式闪白。
+        (function () {
+            try {
+                var saved = localStorage.getItem("awwwcat-theme");
+                var theme = saved === "dark" || saved === "light"
+                    ? saved
+                    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+                document.documentElement.setAttribute("data-theme", theme);
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute("content", theme === "dark" ? "#070b14" : "#eef1f6");
+            } catch (error) {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
+    <style>
+        /* =========================================================
+         * 主题变量
+         * ========================================================= */
+        :root {
+            color-scheme: light;
+            --bg: #eef1f6;
+            --bg-2: #e7ecf4;
+            --panel: rgba(255, 255, 255, 0.66);
+            --panel-solid: #ffffff;
+            --card: rgba(255, 255, 255, 0.78);
+            --card-border: rgba(255, 255, 255, 0.82);
+            --chip: rgba(17, 24, 39, 0.06);
+            --text: #111827;
+            --text-2: #4b5563;
+            --muted: #6b7280;
+            --line: rgba(17, 24, 39, 0.09);
+            --accent: #4f6ef7;
+            --accent-2: #7c5cfc;
+            --accent-soft: rgba(79, 110, 247, 0.10);
+            --accent-border: rgba(79, 110, 247, 0.18);
+            --on-accent: #ffffff;
+            --success: #0f9d6b;
+            --success-soft: rgba(15, 157, 107, 0.12);
+            --shadow-lg: 0 30px 80px -34px rgba(31, 41, 55, 0.45);
+            --shadow-md: 0 18px 44px -24px rgba(31, 41, 55, 0.30);
+            --glow-1: rgba(79, 110, 247, 0.16);
+            --glow-2: rgba(124, 92, 252, 0.13);
+            --glow-3: rgba(45, 212, 191, 0.10);
+            --radius-xl: 32px;
+            --radius-lg: 24px;
+            --radius-md: 18px;
+            --radius-sm: 12px;
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+            --font: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+            --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            --sidebar-width: clamp(260px, 22vw, 340px);
+        }
+
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #070b14;
+            --bg-2: #0b1220;
+            --panel: rgba(15, 23, 42, 0.66);
+            --panel-solid: #111827;
+            --card: rgba(15, 23, 42, 0.74);
+            --card-border: rgba(255, 255, 255, 0.09);
+            --chip: rgba(255, 255, 255, 0.06);
+            --text: #e5e7eb;
+            --text-2: #cbd5e1;
+            --muted: #94a3b8;
+            --line: rgba(255, 255, 255, 0.09);
+            --accent: #8aa4ff;
+            --accent-2: #b59cff;
+            --accent-soft: rgba(138, 164, 255, 0.14);
+            --accent-border: rgba(138, 164, 255, 0.24);
+            --on-accent: #0b1020;
+            --success: #34d399;
+            --success-soft: rgba(52, 211, 153, 0.14);
+            --shadow-lg: 0 36px 100px -36px rgba(0, 0, 0, 0.75);
+            --shadow-md: 0 20px 60px -28px rgba(0, 0, 0, 0.60);
+            --glow-1: rgba(79, 110, 247, 0.22);
+            --glow-2: rgba(124, 92, 252, 0.18);
+            --glow-3: rgba(45, 212, 191, 0.10);
+        }
+
+        /* =========================================================
+         * 基础重置
+         * ========================================================= */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -12%;
+            z-index: 0;
+            background:
+                radial-gradient(38% 38% at 18% 18%, var(--glow-1), transparent 70%),
+                radial-gradient(32% 32% at 82% 12%, var(--glow-2), transparent 70%),
+                radial-gradient(36% 36% at 62% 92%, var(--glow-3), transparent 70%);
+            filter: blur(30px);
+            pointer-events: none;
+        }
+
+        button,
+        input,
+        textarea,
+        select {
+            font: inherit;
+        }
+
+        button {
+            color: inherit;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        img {
+            display: block;
+            max-width: 100%;
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: var(--on-accent);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        :where(button, a, [tabindex]):focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
+            border-radius: 8px;
+        }
+
+        /* =========================================================
+         * 布局
+         * ========================================================= */
+        .app {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+            gap: 22px;
+            width: 100%;
+            max-width: 1680px;
+            height: 100%;
+            margin: 0 auto;
+            padding: 22px;
+        }
+
+        .glass {
+            background: var(--panel);
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-lg);
+            -webkit-backdrop-filter: blur(22px) saturate(140%);
+            backdrop-filter: blur(22px) saturate(140%);
+        }
+
+        /* =========================================================
+         * 左侧项目栏
+         * ========================================================= */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            height: 100%;
+            min-height: 0;
+            padding: 22px;
+            border-radius: 28px;
+            overflow: hidden;
+        }
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .avatar {
+            flex: 0 0 auto;
+            display: grid;
+            place-items: center;
+            width: 52px;
+            height: 52px;
+            overflow: hidden;
+            border-radius: 18px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: var(--on-accent);
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: -0.02em;
+            box-shadow: 0 12px 24px -14px var(--accent);
+        }
+
+        .avatar.small {
+            width: 38px;
+            height: 38px;
+            border-radius: 13px;
+            font-size: 0.86rem;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-text {
+            min-width: 0;
+        }
+
+        .profile-name {
+            margin: 0;
+            overflow: hidden;
+            color: var(--text);
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .profile-tagline {
+            margin: 2px 0 0;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 0.76rem;
+            line-height: 1.35;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .icon-btn {
+            display: inline-grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border: 1px solid var(--line);
+            border-radius: 50%;
+            background: transparent;
+            color: var(--text-2);
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease);
+        }
+
+        .icon-btn:hover {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        [data-icon] {
+            display: inline-grid;
+            place-items: center;
+            line-height: 0;
+        }
+
+        [data-icon] svg {
+            width: 1em;
+            height: 1em;
+        }
+
+        [data-theme="light"] .icon-sun {
+            display: none;
+        }
+
+        [data-theme="dark"] .icon-moon {
+            display: none;
+        }
+
+        .theme-toggle {
+            flex: 0 0 auto;
+            margin-left: auto;
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            min-height: 0;
+            margin: 2px -6px 0;
+            padding: 0 6px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--line) transparent;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: var(--line);
+            border-radius: 999px;
+        }
+
+        .sidebar-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 4px;
+            color: var(--muted);
+            font-size: 0.68rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .project-nav {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-indicator {
+            position: absolute;
+            top: 0;
+            right: 0;
+            left: 0;
+            z-index: 0;
+            height: 0;
+            border: 1px solid var(--accent-border);
+            border-radius: 16px;
+            background: var(--accent-soft);
+            transition: transform 0.45s var(--ease), height 0.45s var(--ease);
+        }
+
+        .nav-item {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 30px minmax(0, 1fr);
+            gap: 10px;
+            align-items: center;
+            width: 100%;
+            padding: 11px 12px;
+            border: 0;
+            border-radius: 16px;
+            background: transparent;
+            color: var(--text-2);
+            text-align: left;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .nav-item:hover,
+        .nav-item.is-active {
+            color: var(--text);
+        }
+
+        .nav-num {
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            transition: color 0.2s ease;
+        }
+
+        .nav-item.is-active .nav-num {
+            color: var(--accent);
+        }
+
+        .nav-text {
+            min-width: 0;
+        }
+
+        .nav-name {
+            display: block;
+            overflow: hidden;
+            font-size: 0.9rem;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .nav-cat {
+            display: block;
+            margin-top: 1px;
+            color: var(--muted);
+            font-size: 0.68rem;
+        }
+
+        .sidebar-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 12px;
+            border: 0;
+            border-radius: 12px;
+            background: transparent;
+            color: var(--text-2);
+            font-size: 0.84rem;
+            text-align: left;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+        .action-btn svg {
+            width: 17px;
+            height: 17px;
+            opacity: 0.8;
+        }
+
+        .action-meta {
+            margin-left: auto;
+            overflow: hidden;
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 0.66rem;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        /* =========================================================
+         * 移动端顶部
+         * ========================================================= */
+        .mobile-top {
+            display: none;
+        }
+
+        /* =========================================================
+         * 主展示区
+         * ========================================================= */
+        .stage {
+            display: flex;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .stage-card {
+            position: relative;
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-xl);
+            background: var(--card);
+            box-shadow: var(--shadow-lg);
+            -webkit-backdrop-filter: blur(24px) saturate(140%);
+            backdrop-filter: blur(24px) saturate(140%);
+            transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease);
+        }
+
+        .project-viewport {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .project-track {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            transition: transform 0.6s var(--ease);
+            will-change: transform;
+        }
+
+        .project-card {
+            display: flex;
+            flex: 0 0 100%;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            padding: 26px 30px 0;
+            opacity: 0.28;
+            transition: opacity 0.55s var(--ease);
+        }
+
+        .project-card.is-active {
+            opacity: 1;
+        }
+
+        /* =========================================================
+         * 项目头部与标签
+         * ========================================================= */
+        .project-head {
+            flex: 0 0 auto;
+        }
+
+        .project-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .number-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 38px;
+            height: 26px;
+            padding: 0 9px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: var(--on-accent);
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            letter-spacing: 0.06em;
+            box-shadow: 0 8px 18px -10px var(--accent);
+        }
+
+        .category-pill,
+        .year-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 26px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: var(--chip);
+            color: var(--text-2);
+            font-size: 0.7rem;
+        }
+
+        .year-pill {
+            margin-left: auto;
+            font-family: var(--mono);
+            letter-spacing: 0.04em;
+        }
+
+        .project-title {
+            margin: 14px 0 0;
+            font-size: clamp(1.8rem, 2.4vw, 2.6rem);
+            line-height: 1.05;
+            letter-spacing: -0.045em;
+        }
+
+        .project-subtitle {
+            margin: 7px 0 0;
+            color: var(--text-2);
+            font-size: 0.95rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin: 18px -4px 0;
+            padding: 0 4px 4px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            touch-action: pan-x;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            flex: 0 0 auto;
+            padding: 8px 13px;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 0.76rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s var(--ease);
+        }
+
+        .tab:hover {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+        .tab.is-active {
+            background: var(--accent);
+            color: var(--on-accent);
+            box-shadow: 0 8px 20px -12px var(--accent);
+        }
+
+        .tab:active {
+            transform: scale(0.97);
+        }
+
+        /* =========================================================
+         * 内容页舞台
+         * ========================================================= */
+        .pages-viewport {
+            flex: 1;
+            min-height: 0;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .pages-track {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.55s var(--ease);
+            will-change: transform;
+        }
+
+        .page {
+            flex: 0 0 100%;
+            height: 100%;
+            min-width: 0;
+            padding: 10px 4px 24px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: var(--line) transparent;
+            touch-action: pan-y;
+        }
+
+        .page::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .page::-webkit-scrollbar-thumb {
+            background: var(--line);
+            border-radius: 999px;
+        }
+
+        .page-inner {
+            display: grid;
+            grid-template-columns: minmax(0, 1.12fr) minmax(250px, 0.88fr);
+            gap: 30px;
+            align-items: start;
+            min-height: 100%;
+        }
+
+        /* =========================================================
+         * 内容排版
+         * ========================================================= */
+        .eyebrow {
+            margin: 0 0 10px;
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: 0.66rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .page-title {
+            margin: 0;
+            font-size: clamp(1.45rem, 2vw, 2rem);
+            line-height: 1.15;
+            letter-spacing: -0.035em;
+        }
+
+        .lead {
+            margin: 12px 0 0;
+            color: var(--text);
+            font-size: 1rem;
+            line-height: 1.65;
+        }
+
+        .page-copy > p:not(.eyebrow):not(.lead):not(.callout) {
+            margin: 12px 0 0;
+            color: var(--text-2);
+            font-size: 0.88rem;
+            line-height: 1.78;
+        }
+
+        .highlights {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin: 18px 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .highlights li {
+            position: relative;
+            padding-left: 22px;
+            color: var(--text-2);
+            font-size: 0.87rem;
+            line-height: 1.55;
+        }
+
+        .highlights li::before {
+            content: "";
+            position: absolute;
+            top: 0.48em;
+            left: 0;
+            width: 8px;
+            height: 8px;
+            border-radius: 3px;
+            background: var(--accent);
+            box-shadow: 0 0 0 4px var(--accent-soft);
+        }
+
+        .callout {
+            margin: 18px 0 0;
+            padding: 14px 16px;
+            border: 1px solid var(--accent-border);
+            border-radius: 16px;
+            background: var(--accent-soft);
+            color: var(--text-2);
+            font-size: 0.84rem;
+            line-height: 1.65;
+        }
+
+        .page-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border: 0;
+            border-radius: 12px;
+            background: var(--accent);
+            color: var(--on-accent);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 12px 26px -16px var(--accent);
+            cursor: pointer;
+            transition: transform 0.2s var(--ease), background-color 0.2s ease;
+        }
+
+        .link-btn.secondary {
+            border: 1px solid var(--line);
+            background: var(--panel-solid);
+            color: var(--text);
+            box-shadow: none;
+        }
+
+        .link-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .link-btn:active {
+            transform: scale(0.97);
+        }
+
+        .link-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* =========================================================
+         * 右侧视觉与指标
+         * ========================================================= */
+        .page-aside {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .mock {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 190px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            background:
+                linear-gradient(135deg, var(--mock-soft, var(--accent-soft)), transparent 65%),
+                var(--panel-solid);
+            box-shadow: var(--shadow-md);
+        }
+
+        .mock-bar {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .mock-bar i {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--line);
+        }
+
+        .mock-bar span {
+            margin-left: 6px;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 0.62rem;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .mock-body {
+            display: flex;
+            flex: 1;
+            gap: 14px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px;
+        }
+
+        .focus-ring {
+            display: grid;
+            flex: 0 0 auto;
+            place-items: center;
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            background: conic-gradient(var(--mock-a, var(--accent)) calc(var(--value) * 1%), var(--accent-soft) 0);
+        }
+
+        .focus-ring > div {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: var(--panel-solid);
+        }
+
+        .focus-ring b {
+            font-family: var(--mono);
+            font-size: 0.96rem;
+        }
+
+        .focus-ring small {
+            color: var(--muted);
+            font-size: 0.55rem;
+        }
+
+        .focus-lines {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .focus-lines i {
+            display: block;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--line);
+        }
+
+        .focus-lines i:nth-child(1) {
+            width: 92%;
+            background: var(--accent-soft);
+        }
+
+        .focus-lines i:nth-child(2) {
+            width: 70%;
+        }
+
+        .focus-lines i:nth-child(3) {
+            width: 82%;
+        }
+
+        .palette-body {
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .swatches {
+            display: flex;
+            gap: 6px;
+        }
+
+        .swatches i {
+            flex: 1;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--sw);
+        }
+
+        .swatch-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 0.62rem;
+        }
+
+        .contrast-chip {
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--success-soft);
+            color: var(--success);
+            font-size: 0.6rem;
+        }
+
+        .mock-cli {
+            border-color: rgba(255, 255, 255, 0.08);
+            background: #0b1020;
+        }
+
+        .mock-cli .mock-bar {
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .mock-cli .mock-bar i {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .mock-cli .mock-bar span {
+            color: #7c8aa5;
+        }
+
+        .terminal {
+            margin: 0;
+            padding: 16px;
+            color: #cbd5e1;
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            line-height: 1.85;
+            white-space: pre-wrap;
+        }
+
+        .terminal .prompt {
+            color: #7c9cff;
+        }
+
+        .terminal .ok {
+            color: #34d399;
+        }
+
+        .terminal .dim {
+            color: #64748b;
+        }
+
+        .terminal .cursor {
+            display: inline-block;
+            width: 7px;
+            height: 12px;
+            vertical-align: -2px;
+            background: #7c9cff;
+            animation: blink 1s steps(1) infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .chart-body {
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .chart-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+        }
+
+        .chart-head span {
+            color: var(--muted);
+            font-size: 0.64rem;
+        }
+
+        .chart-head b {
+            font-family: var(--mono);
+            font-size: 1.08rem;
+        }
+
+        .bars {
+            display: flex;
+            gap: 6px;
+            align-items: flex-end;
+            height: 86px;
+            padding-top: 8px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .bars i {
+            flex: 1;
+            height: var(--h);
+            border-radius: 7px 7px 2px 2px;
+            background: linear-gradient(180deg, var(--mock-a, var(--accent)), var(--mock-b, var(--accent-2)));
+            opacity: 0.85;
+            transform-origin: bottom;
+            animation: grow 0.8s var(--ease) both;
+        }
+
+        .bars i:nth-child(2n) {
+            opacity: 0.55;
+        }
+
+        @keyframes grow {
+            from {
+                opacity: 0;
+                transform: scaleY(0.2);
+            }
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .metric {
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--panel-solid);
+            transition: transform 0.3s var(--ease), box-shadow 0.3s ease;
+        }
+
+        .metric:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .metric b {
+            display: block;
+            font-family: var(--mono);
+            font-size: 1.16rem;
+            letter-spacing: -0.03em;
+        }
+
+        .metric span {
+            display: block;
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 0.68rem;
+            line-height: 1.35;
+        }
+
+        .metric:last-child:nth-child(odd) {
+            grid-column: span 2;
+        }
+
+        .tech-stack {
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--panel-solid);
+        }
+
+        .tech-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tech-tags span {
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--text-2);
+            font-size: 0.66rem;
+        }
+
+        /* =========================================================
+         * 卡片底部
+         * ========================================================= */
+        .card-footer {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            gap: 16px;
+            padding: 13px 28px 17px;
+            border-top: 1px solid var(--line);
+        }
+
+        .pager-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pager-count {
+            color: var(--muted);
+            font-family: var(--mono);
+            font-size: 0.66rem;
+            letter-spacing: 0.04em;
+        }
+
+        .dots {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: var(--line);
+            cursor: pointer;
+            transition: width 0.35s var(--ease), background-color 0.35s ease;
+        }
+
+        .dot:hover {
+            background: var(--muted);
+        }
+
+        .dot.is-active {
+            width: 22px;
+            background: var(--accent);
+        }
+
+        .hint {
+            margin: 0 auto;
+            color: var(--muted);
+            font-size: 0.7rem;
+            text-align: center;
+        }
+
+        .hint-short {
+            display: none;
+        }
+
+        .project-controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        .ctrl-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--panel-solid);
+            color: var(--text-2);
+            font-size: 0.74rem;
+            cursor: pointer;
+            transition: transform 0.2s var(--ease), background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .ctrl-btn:hover:not(:disabled) {
+            background: var(--accent-soft);
+            color: var(--text);
+        }
+
+        .ctrl-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .ctrl-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .ctrl-btn svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        /* =========================================================
+         * Toast 与快捷键弹窗
+         * ========================================================= */
+        .toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            z-index: 60;
+            max-width: calc(100vw - 32px);
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: var(--text);
+            color: var(--bg);
+            font-size: 0.78rem;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, 16px);
+            transition: opacity 0.3s ease, transform 0.3s var(--ease);
+        }
+
+        .toast.is-visible {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+        }
+
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            border: 0;
+            background: rgba(6, 10, 20, 0.55);
+            cursor: pointer;
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+
+        .modal-panel {
+            position: relative;
+            width: min(440px, 100%);
+            padding: 22px;
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            background: var(--panel-solid);
+            box-shadow: var(--shadow-lg);
+            animation: modal-in 0.3s var(--ease);
+        }
+
+        @keyframes modal-in {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.98);
+            }
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .modal-head h3 {
+            margin: 0;
+            font-size: 1.05rem;
+            letter-spacing: -0.02em;
+        }
+
+        .modal-close {
+            width: 34px;
+            height: 34px;
+        }
+
+        .shortcut-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .shortcut-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--text-2);
+            font-size: 0.82rem;
+        }
+
+        .keys {
+            display: flex;
+            gap: 4px;
+        }
+
+        kbd {
+            min-width: 24px;
+            padding: 3px 6px;
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            background: var(--accent-soft);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 0.66rem;
+            text-align: center;
+            box-shadow: 0 1px 0 var(--line);
+        }
+
+        .modal-note {
+            margin: 14px 0 0;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.72rem;
+            line-height: 1.65;
+        }
+
+        /* =========================================================
+         * 响应式
+         * ========================================================= */
+        @media (hover: hover) {
+            .stage-card:hover {
+                box-shadow: 0 40px 100px -40px rgba(31, 41, 55, 0.55);
+                transform: translateY(-3px);
+            }
+        }
+
+        @media (max-width: 960px) {
+            .app {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 10px;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .mobile-top {
+                display: flex;
+                flex: 0 0 auto;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .mobile-profile {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 12px;
+                border-radius: 20px;
+            }
+
+            .mobile-profile .profile-name {
+                font-size: 0.9rem;
+            }
+
+            .mobile-profile .profile-tagline {
+                font-size: 0.68rem;
+            }
+
+            .mobile-name {
+                min-width: 0;
+            }
+
+            .mobile-actions {
+                display: flex;
+                flex: 0 0 auto;
+                gap: 4px;
+                margin-left: auto;
+            }
+
+            .mobile-actions .icon-btn {
+                width: 34px;
+                height: 34px;
+            }
+
+            .mobile-projects {
+                position: relative;
+                padding: 5px;
+                overflow-x: auto;
+                border-radius: 18px;
+                scrollbar-width: none;
+            }
+
+            .mobile-projects::-webkit-scrollbar {
+                display: none;
+            }
+
+            .mobile-track {
+                position: relative;
+                display: flex;
+                gap: 6px;
+                width: max-content;
+            }
+
+            .mobile-indicator {
+                position: absolute;
+                top: 0;
+                left: 0;
+                z-index: 0;
+                width: 0;
+                height: 100%;
+                border-radius: 999px;
+                background: var(--accent);
+                transition: transform 0.45s var(--ease), width 0.45s var(--ease);
+            }
+
+            .mobile-project {
+                position: relative;
+                z-index: 1;
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 7px 12px;
+                border: 0;
+                border-radius: 999px;
+                background: transparent;
+                color: var(--muted);
+                font-size: 0.78rem;
+                white-space: nowrap;
+                cursor: pointer;
+                transition: color 0.25s ease;
+            }
+
+            .mobile-project .num {
+                font-family: var(--mono);
+                font-size: 0.64rem;
+                opacity: 0.75;
+            }
+
+            .mobile-project.is-active {
+                color: var(--on-accent);
+            }
+
+            .stage {
+                flex: 1;
+                height: auto;
+                min-height: 0;
+            }
+
+            .stage-card {
+                border-radius: 28px;
+            }
+
+            .project-card {
+                padding: 18px 18px 0;
+            }
+
+            .project-title {
+                font-size: 1.55rem;
+            }
+
+            .project-subtitle {
+                font-size: 0.86rem;
+            }
+
+            .tabs {
+                margin-top: 14px;
+            }
+
+            .page-inner {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+
+            .page {
+                padding: 4px 2px 16px;
+            }
+
+            .mock {
+                min-height: 170px;
+            }
+
+            .card-footer {
+                gap: 10px;
+                padding: 10px 16px 13px;
+            }
+
+            .hint {
+                font-size: 0.66rem;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .hint-long {
+                display: none;
+            }
+
+            .hint-short {
+                display: inline;
+            }
+
+            .ctrl-label {
+                display: none;
+            }
+
+            .ctrl-btn {
+                padding: 8px 10px;
+            }
+
+            .card-footer {
+                gap: 8px;
+            }
+
+            .pager-meta {
+                gap: 8px;
+            }
+
+            .mobile-profile .profile-tagline {
+                display: none;
+            }
+        }
+
+        @media (max-height: 700px) and (min-width: 961px) {
+            .app {
+                gap: 14px;
+                padding: 14px;
+            }
+
+            .sidebar,
+            .stage-card {
+                border-radius: 24px;
+            }
+
+            .project-card {
+                padding-top: 18px;
+            }
+
+            .project-title {
+                font-size: 1.65rem;
+            }
+
+            .mock {
+                min-height: 150px;
+            }
+        }
+
+        @media (max-width: 960px) and (max-height: 620px) {
+            .app {
+                gap: 6px;
+                padding: 6px;
+            }
+
+            .mobile-top {
+                gap: 6px;
+            }
+
+            .mobile-profile {
+                padding: 6px 10px;
+            }
+
+            .mobile-profile .profile-tagline {
+                display: none;
+            }
+
+            .mobile-projects {
+                padding: 3px;
+            }
+
+            .project-card {
+                padding: 12px 14px 0;
+            }
+
+            .project-title {
+                margin-top: 8px;
+                font-size: 1.25rem;
+            }
+
+            .project-subtitle,
+            .hint,
+            .ctrl-label {
+                display: none;
+            }
+
+            .tabs {
+                margin-top: 8px;
+            }
+
+            .card-footer {
+                padding: 6px 12px 8px;
+            }
+
+            .mock {
+                min-height: 140px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
 </head>
 
 <body>
-    <a class="skip-link" href="#main">跳到主要内容</a>
+    <h1 class="sr-only" id="sr-title">AwwwCat · 个人博客与项目</h1>
+    <div class="sr-only" id="live-region" aria-live="polite"></div>
 
-    <div id="topnav">
-        <nav aria-label="主导航">
-            <ul>
-                <li id="title">AwwwCat 个人博客</li>
-                <li><a class="active" href="./index.html" aria-current="page">主页</a></li>
-                <li><a href="./project.html">项目</a></li>
-                <li><a href="./gobang.html">五子棋</a></li>
-                <li><a href="./test.html">JS测试</a></li>
-            </ul>
-        </nav>
-    </div>
+    <div class="app">
+        <!-- 左侧项目栏（桌面端） -->
+        <aside class="sidebar glass" aria-label="个人信息与项目导航">
+            <header class="profile">
+                <div class="avatar" id="avatar" aria-hidden="true">A</div>
+                <div class="profile-text">
+                    <p class="profile-name" id="profile-name">AwwwCat</p>
+                    <p class="profile-tagline" id="profile-tagline">独立开发者</p>
+                </div>
+                <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换深浅色" title="切换深浅色">
+                    <span class="icon-moon" data-icon="moon" aria-hidden="true"></span>
+                    <span class="icon-sun" data-icon="sun" aria-hidden="true"></span>
+                </button>
+            </header>
 
-    <main id="main" class="home" tabindex="-1">
-        <h1 class="sr-only">AwwwCat 个人博客</h1>
+            <div class="sidebar-scroll">
+                <div class="sidebar-label">
+                    <span>我的项目</span>
+                    <span id="project-count">04</span>
+                </div>
+                <nav class="project-nav" id="project-nav" aria-label="项目列表"></nav>
+            </div>
 
-        <aside class="sidebar">
-            <section class="card log" aria-labelledby="log-title">
-                <h2 id="log-title">日志</h2>
-
-                <article class="log-entry">
-                    <p class="time"><time datetime="2024-04-30">2024/4/30</time></p>
-                    <p>添加了色图！</p>
-                    <button type="button" id="load-images">点我查看劲爆色图</button>
-                </article>
-
-                <article class="log-entry">
-                    <p class="time"><time datetime="2024-04-29">2024/4/29</time></p>
-                    <p>开始搭个人网站！</p>
-                </article>
-            </section>
+            <div class="sidebar-actions">
+                <a class="action-btn" data-github-link href="#" target="_blank" rel="noopener noreferrer">
+                    <span data-icon="github" aria-hidden="true"></span>
+                    <span>GitHub</span>
+                    <span class="action-meta" id="github-handle"></span>
+                </a>
+                <button class="action-btn" type="button" data-copy-email>
+                    <span data-icon="copy" aria-hidden="true"></span>
+                    <span>复制邮箱</span>
+                    <span class="action-meta" data-email-meta></span>
+                </button>
+                <button class="action-btn" type="button" data-open-shortcuts>
+                    <span data-icon="keyboard" aria-hidden="true"></span>
+                    <span>快捷键说明</span>
+                    <span class="action-meta">?</span>
+                </button>
+            </div>
         </aside>
 
-        <section class="content" aria-labelledby="gallery-title">
-            <h2 id="gallery-title" class="sr-only">图片</h2>
-
-            <div class="gallery">
-                <figure class="photo-card">
-                    <div class="frame">
-                        <img alt="图片 1" hidden>
-                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
-                    </div>
-                    <figcaption>色图</figcaption>
-                </figure>
-
-                <figure class="photo-card">
-                    <div class="frame">
-                        <img alt="图片 2" hidden>
-                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
-                    </div>
-                    <figcaption>色图</figcaption>
-                </figure>
-
-                <figure class="photo-card">
-                    <div class="frame">
-                        <img alt="图片 3" hidden>
-                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
-                    </div>
-                    <figcaption>色图</figcaption>
-                </figure>
-
-                <figure class="photo-card">
-                    <div class="frame">
-                        <img alt="图片 4" hidden>
-                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
-                    </div>
-                    <figcaption>色图</figcaption>
-                </figure>
-
-                <figure class="photo-card">
-                    <div class="frame">
-                        <img alt="图片 5" hidden>
-                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
-                    </div>
-                    <figcaption>色图</figcaption>
-                </figure>
-
-                <figure class="photo-card">
-                    <div class="frame">
-                        <img alt="图片 6" hidden>
-                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
-                    </div>
-                    <figcaption>色图</figcaption>
-                </figure>
+        <!-- 移动端顶部 -->
+        <div class="mobile-top">
+            <div class="mobile-profile glass">
+                <div class="avatar small" id="mobile-avatar" aria-hidden="true">A</div>
+                <div class="mobile-name">
+                    <p class="profile-name" id="mobile-name">AwwwCat</p>
+                    <p class="profile-tagline" id="mobile-tagline">独立开发者</p>
+                </div>
+                <div class="mobile-actions">
+                    <button class="icon-btn" type="button" data-theme-toggle aria-label="切换深浅色" title="切换深浅色">
+                        <span class="icon-moon" data-icon="moon" aria-hidden="true"></span>
+                        <span class="icon-sun" data-icon="sun" aria-hidden="true"></span>
+                    </button>
+                    <a class="icon-btn" data-github-link href="#" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页" title="GitHub 主页">
+                        <span data-icon="github" aria-hidden="true"></span>
+                    </a>
+                    <button class="icon-btn" type="button" data-copy-email aria-label="复制邮箱" title="复制邮箱">
+                        <span data-icon="copy" aria-hidden="true"></span>
+                    </button>
+                    <button class="icon-btn" type="button" data-open-shortcuts aria-label="快捷键说明" title="快捷键说明">
+                        <span data-icon="keyboard" aria-hidden="true"></span>
+                    </button>
+                </div>
             </div>
+
+            <div class="mobile-projects glass" aria-label="项目列表">
+                <div class="mobile-track" id="mobile-track"></div>
+            </div>
+        </div>
+
+        <!-- 主展示区 -->
+        <main class="stage" id="stage">
+            <section class="stage-card" id="stage-card" aria-label="项目展示">
+                <div class="project-viewport">
+                    <div class="project-track" id="project-track"></div>
+                </div>
+
+                <footer class="card-footer">
+                    <div class="pager-meta">
+                        <span class="pager-count" id="pager-count">01 / 04</span>
+                        <div class="dots" id="dots" aria-label="内容页分页"></div>
+                    </div>
+
+                    <p class="hint">
+                        <span class="hint-long">上下切换项目 · 左右切换内容</span>
+                        <span class="hint-short">↑↓ · ←→</span>
+                    </p>
+
+                    <div class="project-controls">
+                        <button class="ctrl-btn" id="prev-project" type="button" aria-label="上一个项目" title="上一个项目">
+                            <span data-icon="chevronLeft" aria-hidden="true"></span>
+                            <span class="ctrl-label">上一个</span>
+                        </button>
+                        <button class="ctrl-btn" id="next-project" type="button" aria-label="下一个项目" title="下一个项目">
+                            <span class="ctrl-label">下一个</span>
+                            <span data-icon="chevronRight" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </footer>
+            </section>
+        </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- 快捷键说明 -->
+    <div class="modal" id="shortcut-modal" hidden>
+        <button class="modal-backdrop" type="button" data-close-modal aria-label="关闭快捷键说明"></button>
+        <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="shortcut-title">
+            <header class="modal-head">
+                <h3 id="shortcut-title">快捷键与手势</h3>
+                <button class="icon-btn modal-close" type="button" data-close-modal aria-label="关闭" title="关闭">
+                    <span data-icon="close" aria-hidden="true"></span>
+                </button>
+            </header>
+            <div class="shortcut-list">
+                <div class="shortcut-row"><span>切换项目</span><span class="keys"><kbd>↑</kbd><kbd>↓</kbd></span></div>
+                <div class="shortcut-row"><span>切换当前项目内容</span><span class="keys"><kbd>←</kbd><kbd>→</kbd></span></div>
+                <div class="shortcut-row"><span>横向切换内容</span><span class="keys"><kbd>Shift</kbd><kbd>滚轮</kbd></span></div>
+                <div class="shortcut-row"><span>触控板 / 手指</span><span class="keys"><kbd>横滑</kbd><kbd>竖滑</kbd></span></div>
+                <div class="shortcut-row"><span>打开 / 关闭说明</span><span class="keys"><kbd>?</kbd><kbd>Esc</kbd></span></div>
+            </div>
+            <p class="modal-note">内容页可滚动时，会先自然滚动到顶部或底部，再继续滑动才切换项目。触控板斜向滑动会按主轴锁定方向，并用 450ms 冷却避免一次连跳多页。</p>
         </section>
-    </main>
+    </div>
 
-    <footer class="site-footer">AwwwCat · 个人博客</footer>
+    <script>
+        /* =========================================================
+         * 1. 站点配置：修改这里即可更新个人信息
+         * ========================================================= */
+        const BLOG_CONFIG = {
+            name: "AwwwCat",
+            avatar: "", // 可选：填入头像图片 URL；留空则显示首字母徽章
+            tagline: "独立开发者 · 工具控",
+            github: "https://github.com/AwwwCat",
+            email: "hello@example.com" // TODO: 替换为你的邮箱
+        };
 
-    <script src="./javascript/index.js"></script>
+        /* =========================================================
+         * 2. 项目数据：每个项目包含 4 个递进式内容页
+         *    id        唯一标识，用于 mockup 地址栏文案
+         *    number    展示编号
+         *    category  分类标签
+         *    year      年份
+         *    subtitle  一句话定位
+         *    tags      技术栈标签
+         *    visual    右侧视觉模板：focus / palette / cli / chart
+         *    mock      项目主题色（a / b / soft）
+         *    pages[].body     正文段落
+         *    pages[].bullets  要点列表
+         *    pages[].metrics  关键指标
+         *    pages[].links    源码 / 演示链接（示例占位用 #）
+         * ========================================================= */
+        const PROJECTS = [
+            {
+                id: "focusflow",
+                number: "01",
+                name: "FocusFlow",
+                category: "效率工具",
+                year: "2024",
+                subtitle: "把一天拆成可完成的 25 分钟。",
+                tags: ["React", "TypeScript", "IndexedDB", "PWA"],
+                visual: "focus",
+                mock: { a: "#4f6ef7", b: "#7c5cfc", soft: "rgba(79,110,247,.16)" },
+                pages: [
+                    {
+                        label: "项目概览与初衷",
+                        title: "从总被打断的下午开始",
+                        lead: "FocusFlow 是一个把任务拆解、专注计时和每日复盘串在一起的轻量 PWA。",
+                        body: [
+                            "做产品时，最耗神的往往不是任务本身，而是不断在任务之间切换。市面上的番茄钟大多只解决计时，却不管任务从哪里来、做完之后留下了什么。",
+                            "FocusFlow 的入口很克制：打开就能看见今天最重要的三件事，选一件开始 25 分钟，结束后自动记录这段时间的产出。"
+                        ],
+                        bullets: [
+                            "以「今天三件事」为入口，降低选择成本",
+                            "计时状态与任务状态自动联动",
+                            "离线可用，数据只保存在本地浏览器"
+                        ],
+                        metrics: [
+                            { value: "3.2×", label: "平均单次专注时长" },
+                            { value: "68%", label: "任务按时完成率" },
+                            { value: "12k", label: "月活跃用户" }
+                        ],
+                        note: "设计原则：如果一个功能不能在 5 秒内被理解，就先不做。"
+                    },
+                    {
+                        label: "核心功能亮点",
+                        title: "让专注形成一个闭环",
+                        lead: "从计划、计时到复盘，尽量不让你手动记录任何东西。",
+                        body: [
+                            "任务拆解会把一个模糊的大目标切成 15–45 分钟的颗粒度，并在专注结束后询问一句「完成了吗」，把结果直接写回任务。",
+                            "专注模式只保留计时、当前任务和一条呼吸提示；页面切到后台也不会停止计时，回来时自动校准。"
+                        ],
+                        bullets: [
+                            "任务拆解：把大目标切成可执行的小块",
+                            "专注模式：全屏计时，屏蔽非必要干扰",
+                            "自动复盘：生成每日专注分布与完成率"
+                        ],
+                        metrics: [
+                            { value: "4", label: "专注阶段提醒" },
+                            { value: "0.2s", label: "页面切换响应" },
+                            { value: "92%", label: "离线可用率" }
+                        ]
+                    },
+                    {
+                        label: "技术架构与难点",
+                        title: "本地优先，却要保持顺滑",
+                        lead: "PWA + IndexedDB 的本地优先架构，让应用在弱网下依然可靠。",
+                        body: [
+                            "状态层用 React + Zustand 管理，持久化通过一层轻量的 IndexedDB 封装完成；所有写操作先落到内存，再批量同步到本地库，避免频繁事务阻塞计时动画。",
+                            "真正的难点是计时器与页面生命周期的协作：页面切到后台后使用 Web Worker 加时间戳校准，避免浏览器节流造成计时漂移。"
+                        ],
+                        bullets: [
+                            "Web Worker 计时 + 时间戳校准",
+                            "IndexedDB 批量写入与版本迁移",
+                            "Service Worker 预缓存核心路由"
+                        ],
+                        metrics: [
+                            { value: "<50ms", label: "交互延迟" },
+                            { value: "0", label: "服务端依赖" },
+                            { value: "3", label: "数据迁移版本" }
+                        ]
+                    },
+                    {
+                        label: "数据复盘与源码链接",
+                        title: "用数据验证克制的价值",
+                        lead: "上线 8 周后的真实使用数据，以及下一步的取舍。",
+                        body: [
+                            "我们跟踪了 300 位早期用户：平均每天开启 2.4 次专注，完成率从第一周的 41% 提升到第 8 周的 68%。最受欢迎的是「今天三件事」，而不是更复杂的目标系统。",
+                            "下一步会把精力放在移动端体验和日历整合上，而不是继续堆功能。"
+                        ],
+                        bullets: [
+                            "核心路径转化率提升了 27%",
+                            "移除两个低使用率功能，包体减少 18%",
+                            "新增用户中 46% 来自自然分享"
+                        ],
+                        metrics: [
+                            { value: "8 周", label: "数据观察周期" },
+                            { value: "-18%", label: "包体体积" },
+                            { value: "2.4", label: "日均专注次数" }
+                        ],
+                        links: [
+                            { label: "GitHub 源码", href: "#", icon: "github" },
+                            { label: "在线演示", href: "#", icon: "external" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "palette-lab",
+                number: "02",
+                name: "Palette Lab",
+                category: "设计工具",
+                year: "2025",
+                subtitle: "把配色从感觉变成可验证的决策。",
+                tags: ["Vue 3", "Canvas API", "Web Worker", "WCAG"],
+                visual: "palette",
+                mock: { a: "#e0568a", b: "#8b5cf6", soft: "rgba(224,86,138,.14)" },
+                pages: [
+                    {
+                        label: "项目概览与初衷",
+                        title: "设计师不该靠猜颜色",
+                        lead: "一个在浏览器里完成配色、对比度检查和 token 导出的设计工具。",
+                        body: [
+                            "过去做设计系统时，颜色通常靠眼睛调，交付时才发现某个灰阶在深色背景上根本读不清。Palette Lab 想把这件事变成可验证的流程。",
+                            "输入一个品牌色，工具会生成均匀的色阶，并在你调整语义色时实时给出 WCAG 对比度结果。"
+                        ],
+                        bullets: [
+                            "从主色一键生成 50–900 色阶",
+                            "实时检查 WCAG AA / AAA 对比度",
+                            "导出 CSS Variables、Tailwind 与 JSON"
+                        ],
+                        metrics: [
+                            { value: "AA", label: "默认可访问性基线" },
+                            { value: "1.8k", label: "GitHub Stars" },
+                            { value: "0", label: "需要安装的步骤" }
+                        ],
+                        note: "工具的目标不是替你做决定，而是让每个决定都有依据。"
+                    },
+                    {
+                        label: "核心功能亮点",
+                        title: "五种颜色，足够搭出一套系统",
+                        lead: "从主色到语义色，实时看到对比度和可访问性。",
+                        body: [
+                            "Palette Lab 不追求成为完整的 Figma 替代品，而是把配色这一件事做到足够顺手：选色、检查、导出，三步结束。",
+                            "所有调整都会即时反映在预览中，深浅色主题同步更新，避免交付时才发现问题。"
+                        ],
+                        bullets: [
+                            "语义色模板覆盖 success / warning / danger",
+                            "深浅色主题成对生成",
+                            "可逆的 token 导入与导出"
+                        ],
+                        metrics: [
+                            { value: "12", label: "语义色模板" },
+                            { value: "40ms", label: "平均分析耗时" },
+                            { value: "6", label: "导出格式" }
+                        ]
+                    },
+                    {
+                        label: "技术架构与难点",
+                        title: "把颜色计算搬进 Worker",
+                        lead: "Canvas 取色、色彩空间转换和对比度计算全部在 Web Worker 中完成。",
+                        body: [
+                            "主线程只负责交互和渲染。色阶生成使用 OKLCH 色彩空间，避免传统 HSL 在明度上的不均匀。",
+                            "滑块的每一次变化都会发消息给 Worker，Worker 返回计算结果；OffscreenCanvas 负责预览渲染，页面在大色板下依然保持 60fps。"
+                        ],
+                        bullets: [
+                            "OKLCH 色彩空间生成均匀色阶",
+                            "OffscreenCanvas + Web Worker",
+                            "对比度计算遵循 WCAG 2.1 公式"
+                        ],
+                        metrics: [
+                            { value: "OKLCH", label: "色彩模型" },
+                            { value: "60fps", label: "滑块交互" },
+                            { value: "<1MB", label: "首屏资源" }
+                        ]
+                    },
+                    {
+                        label: "数据复盘与源码链接",
+                        title: "让工具自己证明有效",
+                        lead: "内测数据、用户反馈与后续计划。",
+                        body: [
+                            "在 6 周内测里，参与者完成一套配色方案的平均耗时从 42 分钟降到 11 分钟；63% 的用户会直接导出 token 进入代码。",
+                            "下一步会支持团队共享色板和设计稿插件，但仍会保持「打开即用、无需注册」。"
+                        ],
+                        bullets: [
+                            "平均配色耗时从 42 分钟降到 11 分钟",
+                            "token 导出使用率达到 63%",
+                            "下一步支持团队共享色板"
+                        ],
+                        metrics: [
+                            { value: "-74%", label: "配色耗时" },
+                            { value: "63%", label: "token 导出率" },
+                            { value: "4.8/5", label: "用户评分" }
+                        ],
+                        links: [
+                            { label: "GitHub 源码", href: "#", icon: "github" },
+                            { label: "在线演示", href: "#", icon: "external" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "shipyard-cli",
+                number: "03",
+                name: "Shipyard CLI",
+                category: "开源 CLI",
+                year: "2023",
+                subtitle: "把发布流程压缩成一条命令。",
+                tags: ["Node.js", "TypeScript", "Commander", "GitHub Actions"],
+                visual: "cli",
+                mock: { a: "#17a673", b: "#0ea5e9", soft: "rgba(23,166,115,.15)" },
+                pages: [
+                    {
+                        label: "项目概览与初衷",
+                        title: "发布不该是 14 个步骤的仪式",
+                        lead: "Shipyard 是一个把版本、构建、变更日志和发布串起来的开源 CLI。",
+                        body: [
+                            "在多个项目之间维护发布流程时，总会有同样的重复步骤：改版本号、写 changelog、打 tag、构建、发布、通知。",
+                            "Shipyard 把这些步骤收敛成一条命令，并用 dry-run 让每次发布都可以先预览。"
+                        ],
+                        bullets: [
+                            "一条命令完成版本号与 changelog",
+                            "内置 npm / GitHub Release 发布流程",
+                            "可插拔钩子，适配不同项目"
+                        ],
+                        metrics: [
+                            { value: "14→1", label: "步骤压缩" },
+                            { value: "30+", label: "开源贡献者" },
+                            { value: "5min", label: "平均发布时间" }
+                        ],
+                        note: "好的工具应该让人少记规则，而不是多背命令。"
+                    },
+                    {
+                        label: "核心功能亮点",
+                        title: "把约定变成自动化",
+                        lead: "通过 shipyard.config.ts 描述发布策略，剩下的交给 CLI。",
+                        body: [
+                            "配置文件只描述「发布到哪里」和「发布前做什么」，不要求你学习一套新的 DSL。",
+                            "交互式版本选择会展示每个选项的影响范围；dry-run 会完整走一遍流程但不上传任何东西。"
+                        ],
+                        bullets: [
+                            "交互式版本选择与影响预览",
+                            "Conventional Commits 自动生成 changelog",
+                            "dry-run 与可回滚的发布记录"
+                        ],
+                        metrics: [
+                            { value: "8", label: "内置发布目标" },
+                            { value: "0", label: "手动版本号" },
+                            { value: "100%", label: "dry-run 覆盖" }
+                        ]
+                    },
+                    {
+                        label: "技术架构与难点",
+                        title: "CLI 也要有好的开发者体验",
+                        lead: "类型安全、可测试、可扩展，是一个 CLI 的长期竞争力。",
+                        body: [
+                            "配置使用 zod 校验，错误信息会指出具体字段；命令层使用 Commander，但把业务逻辑拆成可独立测试的模块。",
+                            "插件系统通过生命周期钩子接入，发布、通知和审计都可以替换。"
+                        ],
+                        bullets: [
+                            "TypeScript 严格模式 + zod 校验配置",
+                            "基于 vitest 的快照测试",
+                            "插件系统与生命周期钩子"
+                        ],
+                        metrics: [
+                            { value: "0", label: "运行时依赖告警" },
+                            { value: "92%", label: "测试覆盖率" },
+                            { value: "<200ms", label: "冷启动" }
+                        ]
+                    },
+                    {
+                        label: "数据复盘与源码链接",
+                        title: "开源三个月，学到了什么",
+                        lead: "从 0 到 1.2k stars 的复盘。",
+                        body: [
+                            "首个可用版本只用了 3 天，靠的是把需求砍到只剩发布主路径；之后的迭代几乎都来自真实项目里的摩擦。",
+                            "最大的问题不是功能，而是文档：70% 的 issue 都源于同一处配置说明不够清楚。"
+                        ],
+                        bullets: [
+                            "首个版本 3 天完成，靠的是砍需求",
+                            "70% 的 issue 来自文档歧义",
+                            "下一步提供 GitHub App 版本"
+                        ],
+                        metrics: [
+                            { value: "1.2k", label: "GitHub Stars" },
+                            { value: "3 天", label: "首个版本" },
+                            { value: "70%", label: "文档相关 issue" }
+                        ],
+                        links: [
+                            { label: "GitHub 源码", href: "#", icon: "github" },
+                            { label: "使用文档", href: "#", icon: "external" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: "pulseboard",
+                number: "04",
+                name: "PulseBoard",
+                category: "数据可视化",
+                year: "2025",
+                subtitle: "把实时指标变成一眼能读懂的信号。",
+                tags: ["Svelte", "D3.js", "WebSocket", "DuckDB-WASM"],
+                visual: "chart",
+                mock: { a: "#f59e0b", b: "#ef4444", soft: "rgba(245,158,11,.15)" },
+                pages: [
+                    {
+                        label: "项目概览与初衷",
+                        title: "看板不是图表的堆叠",
+                        lead: "PulseBoard 用流式数据与本地查询，做一个轻量但可信的实时看板。",
+                        body: [
+                            "很多看板的问题不是图表不够多，而是没人知道数字为什么变了。PulseBoard 把指标、异常和上下文放在同一屏里。",
+                            "数据通过 WebSocket 增量推送，历史数据在浏览器内用 SQL 查询，不需要额外部署分析服务。"
+                        ],
+                        bullets: [
+                            "面向产品与运营的指标卡片",
+                            "10 万点/秒的流式渲染",
+                            "浏览器内 SQL 分析"
+                        ],
+                        metrics: [
+                            { value: "200ms", label: "首屏可交互" },
+                            { value: "100k", label: "数据点/秒" },
+                            { value: "99.9%", label: "演示可用性" }
+                        ],
+                        note: "先回答「为什么变」，再回答「变了多少」。"
+                    },
+                    {
+                        label: "核心功能亮点",
+                        title: "从监控到解释",
+                        lead: "不仅展示数字，还告诉你变化来自哪里。",
+                        body: [
+                            "每条指标都可以展开为一段自动生成的解释：同比、环比、异常区间以及最相关的维度。",
+                            "看板支持拖拽编排，分享时生成只读快照，接收方无需登录。"
+                        ],
+                        bullets: [
+                            "异常检测与上下文注释",
+                            "拖拽式指标编排",
+                            "一键分享只读快照"
+                        ],
+                        metrics: [
+                            { value: "6", label: "图表类型" },
+                            { value: "1-click", label: "快照分享" },
+                            { value: "30s", label: "异常发现" }
+                        ]
+                    },
+                    {
+                        label: "技术架构与难点",
+                        title: "在浏览器里处理流式数据",
+                        lead: "WebSocket + DuckDB-WASM + 增量渲染，避免把数据搬到服务端。",
+                        body: [
+                            "流式数据先进入环形缓冲区，再批量写入 DuckDB-WASM；查询在本地执行，只有聚合结果进入渲染层。",
+                            "渲染使用 Canvas 分层：网格和坐标轴只在尺寸变化时重绘，数据层按帧增量更新，避免 DOM 抖动。"
+                        ],
+                        bullets: [
+                            "WebSocket 增量更新与背压控制",
+                            "DuckDB-WASM 本地 OLAP 查询",
+                            "Canvas 分层渲染，避免 DOM 抖动"
+                        ],
+                        metrics: [
+                            { value: "WASM", label: "本地查询" },
+                            { value: "60fps", label: "滚动体验" },
+                            { value: "<2MB", label: "按需加载" }
+                        ]
+                    },
+                    {
+                        label: "数据复盘与源码链接",
+                        title: "把一次演示变成可持续的产品",
+                        lead: "上线后的使用数据与经验。",
+                        body: [
+                            "在 4 个团队的内测中，搭建第一块看板的平均时间从 1 小时降到 18 分钟；82% 的用户会主动分享快照。",
+                            "下一步会接入更多数据源，并把异常解释做成可配置的规则。"
+                        ],
+                        bullets: [
+                            "平均看板搭建时间 18 分钟",
+                            "82% 的用户会分享快照",
+                            "下一步接入更多数据源"
+                        ],
+                        metrics: [
+                            { value: "18min", label: "搭建耗时" },
+                            { value: "82%", label: "快照分享率" },
+                            { value: "4.7/5", label: "满意度" }
+                        ],
+                        links: [
+                            { label: "GitHub 源码", href: "#", icon: "github" },
+                            { label: "在线演示", href: "#", icon: "external" }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        /* =========================================================
+         * 3. 图标（内联 SVG，避免外部依赖）
+         * ========================================================= */
+        const ICONS = {
+            github: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.73.5.5 5.24.5 11.6c0 4.9 3.17 9.06 7.56 10.53.55.1.75-.24.75-.53v-2.06c-3.08.67-3.73-1.3-3.73-1.3-.5-1.28-1.23-1.62-1.23-1.62-1-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.2 3.2.92.1-.71.38-1.2.7-1.47-2.46-.28-5.05-1.23-5.05-5.48 0-1.21.43-2.2 1.13-2.98-.11-.28-.49-1.4.11-2.92 0 0 .93-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.6 1.52.22 2.64.11 2.92.7.78 1.13 1.77 1.13 2.98 0 4.26-2.59 5.2-5.06 5.47.4.34.76 1.01.76 2.04v3.02c0 .29.2.64.76.53A11.1 11.1 0 0 0 23.5 11.6C23.5 5.24 18.27.5 12 .5Z"/></svg>`,
+            mail: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>`,
+            copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`,
+            keyboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 17h8"/></svg>`,
+            sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+            moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>`,
+            chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+            chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
+            external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`,
+            close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`
+        };
+
+        function getIcon(name) {
+            return ICONS[name] || ICONS.external;
+        }
+
+        /* =========================================================
+         * 4. 工具函数
+         * ========================================================= */
+        const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+        function escapeHTML(value) {
+            return String(value == null ? "" : value).replace(/[&<>"']/g, function (character) {
+                return HTML_ESCAPES[character];
+            });
+        }
+
+        function pad2(number) {
+            return String(number).padStart(2, "0");
+        }
+
+        function clamp(number, min, max) {
+            return Math.min(Math.max(number, min), max);
+        }
+
+        function getInitials(name) {
+            const text = String(name || "").trim();
+            if (!text) return "A";
+            const first = text.split(/\s+/)[0];
+            return first.slice(0, 1).toUpperCase();
+        }
+
+        function getGitHubHandle(url) {
+            return String(url || "").replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "");
+        }
+
+        function projectSlug(project) {
+            return project.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+        }
+
+        /* =========================================================
+         * 5. DOM 引用与状态
+         * ========================================================= */
+        const THEME_KEY = "awwwcat-theme";
+        const NAV_COOLDOWN = 450;
+        const MOBILE_BREAKPOINT = 960;
+
+        const appRoot = document.querySelector(".app");
+        const stage = document.getElementById("stage");
+        const projectTrack = document.getElementById("project-track");
+        const projectNav = document.getElementById("project-nav");
+        const mobileTrack = document.getElementById("mobile-track");
+        const dotsEl = document.getElementById("dots");
+        const pagerCount = document.getElementById("pager-count");
+        const prevProjectBtn = document.getElementById("prev-project");
+        const nextProjectBtn = document.getElementById("next-project");
+        const liveRegion = document.getElementById("live-region");
+        const toastEl = document.getElementById("toast");
+        const modal = document.getElementById("shortcut-modal");
+        const modalCloseButton = modal.querySelector(".modal-close");
+
+        let currentProject = 0;
+        let currentPage = 0;
+        let navLockedUntil = 0;
+        let projectCards = [];
+        let navItems = [];
+        let mobilePills = [];
+        let dotEls = [];
+        let navIndicator = null;
+        let mobileIndicator = null;
+        let theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        let touchState = null;
+        let toastTimer = 0;
+        let resizeFrame = 0;
+        let modalOpen = false;
+        let lastFocused = null;
+
+        /* =========================================================
+         * 6. 渲染
+         * ========================================================= */
+        function renderProfile() {
+            const avatarContent = BLOG_CONFIG.avatar
+                ? `<img src="${escapeHTML(BLOG_CONFIG.avatar)}" alt="">`
+                : escapeHTML(getInitials(BLOG_CONFIG.name));
+
+            document.getElementById("avatar").innerHTML = avatarContent;
+            document.getElementById("mobile-avatar").innerHTML = avatarContent;
+            document.getElementById("profile-name").textContent = BLOG_CONFIG.name;
+            document.getElementById("mobile-name").textContent = BLOG_CONFIG.name;
+            document.getElementById("profile-tagline").textContent = BLOG_CONFIG.tagline;
+            document.getElementById("mobile-tagline").textContent = BLOG_CONFIG.tagline;
+            document.getElementById("sr-title").textContent = `${BLOG_CONFIG.name} · 个人博客与项目`;
+            document.getElementById("project-count").textContent = pad2(PROJECTS.length);
+
+            document.title = `${BLOG_CONFIG.name} · 个人博客与项目`;
+            const description = document.querySelector('meta[name="description"]');
+            if (description) {
+                description.setAttribute("content", `${BLOG_CONFIG.name} 的个人博客与项目展示：${PROJECTS.map(function (project) { return project.name; }).join("、")}`);
+            }
+
+            const handle = getGitHubHandle(BLOG_CONFIG.github);
+            const handleEl = document.getElementById("github-handle");
+            if (handleEl) handleEl.textContent = handle ? `@${handle}` : "";
+
+            document.querySelectorAll("[data-github-link]").forEach(function (link) {
+                if (BLOG_CONFIG.github) {
+                    link.href = BLOG_CONFIG.github;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                } else {
+                    link.href = "#";
+                    link.classList.add("placeholder-link");
+                }
+            });
+
+            document.querySelectorAll("[data-copy-email]").forEach(function (button) {
+                button.title = BLOG_CONFIG.email ? `复制 ${BLOG_CONFIG.email}` : "未配置邮箱";
+            });
+
+            document.querySelectorAll("[data-email-meta]").forEach(function (element) {
+                element.textContent = BLOG_CONFIG.email || "";
+            });
+        }
+
+        function renderSidebarNav() {
+            projectNav.innerHTML = `<span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>` +
+                PROJECTS.map(function (project, index) {
+                    return `<button class="nav-item ${index === currentProject ? "is-active" : ""}" type="button" data-project="${index}" ${index === currentProject ? 'aria-current="true"' : ""}>
+                        <span class="nav-num">${escapeHTML(project.number)}</span>
+                        <span class="nav-text">
+                            <span class="nav-name">${escapeHTML(project.name)}</span>
+                            <span class="nav-cat">${escapeHTML(project.category)}</span>
+                        </span>
+                    </button>`;
+                }).join("");
+        }
+
+        function renderMobileProjects() {
+            mobileTrack.innerHTML = `<span class="mobile-indicator" id="mobile-indicator" aria-hidden="true"></span>` +
+                PROJECTS.map(function (project, index) {
+                    return `<button class="mobile-project ${index === currentProject ? "is-active" : ""}" type="button" data-project="${index}" ${index === currentProject ? 'aria-current="true"' : ""}>
+                        <span class="num">${escapeHTML(project.number)}</span>
+                        <span>${escapeHTML(project.name)}</span>
+                    </button>`;
+                }).join("");
+        }
+
+        function renderMockup(project) {
+            const slug = projectSlug(project);
+            const bar = `<div class="mock-bar"><i></i><i></i><i></i><span>${escapeHTML(slug)}</span></div>`;
+
+            if (project.visual === "palette") {
+                return `<div class="mock mock-palette" aria-hidden="true">
+                    ${bar}
+                    <div class="mock-body palette-body">
+                        <div class="swatches">
+                            <i style="--sw:#eef2ff"></i>
+                            <i style="--sw:#c7d2fe"></i>
+                            <i style="--sw:#818cf8"></i>
+                            <i style="--sw:#4f46e5"></i>
+                            <i style="--sw:#312e81"></i>
+                        </div>
+                        <div class="swatch-meta">
+                            <span>primary / 500</span>
+                            <span class="contrast-chip">AA · 6.8:1</span>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            if (project.visual === "cli") {
+                return `<div class="mock mock-cli" aria-hidden="true">
+                    ${bar}
+                    <pre class="terminal"><span class="prompt">$</span> shipyard release
+<span class="ok">✔</span> version 1.4.0
+<span class="ok">✔</span> changelog generated
+<span class="ok">✔</span> github release created
+<span class="dim">ready in 4.2s</span> <span class="cursor"></span></pre>
+                </div>`;
+            }
+
+            if (project.visual === "chart") {
+                return `<div class="mock mock-chart" aria-hidden="true">
+                    ${bar}
+                    <div class="mock-body chart-body">
+                        <div class="chart-head"><span>requests / min</span><b>128.4k</b></div>
+                        <div class="bars">
+                            <i style="--h:34%"></i>
+                            <i style="--h:52%"></i>
+                            <i style="--h:44%"></i>
+                            <i style="--h:68%"></i>
+                            <i style="--h:58%"></i>
+                            <i style="--h:82%"></i>
+                            <i style="--h:72%"></i>
+                            <i style="--h:94%"></i>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            return `<div class="mock mock-focus" aria-hidden="true">
+                ${bar}
+                <div class="mock-body">
+                    <div class="focus-ring" style="--value:68">
+                        <div><b>25:00</b><small>专注中</small></div>
+                    </div>
+                    <div class="focus-lines"><i></i><i></i><i></i></div>
+                </div>
+            </div>`;
+        }
+
+        function renderMetrics(metrics) {
+            if (!metrics || metrics.length === 0) return "";
+            return `<div class="metrics">` + metrics.map(function (metric) {
+                return `<div class="metric"><b>${escapeHTML(metric.value)}</b><span>${escapeHTML(metric.label)}</span></div>`;
+            }).join("") + `</div>`;
+        }
+
+        function renderTechStack(project) {
+            if (!project.tags || project.tags.length === 0) return "";
+            return `<div class="tech-stack">
+                <span class="tech-label">技术栈</span>
+                <div class="tech-tags">${project.tags.map(function (tag) { return `<span>${escapeHTML(tag)}</span>`; }).join("")}</div>
+            </div>`;
+        }
+
+        function renderLinks(links, project) {
+            if (!links || links.length === 0) return "";
+
+            return `<div class="page-links">` + links.map(function (link, index) {
+                const href = link.href || "#";
+                const isPlaceholder = href === "#";
+                const isExternal = /^https?:\/\//i.test(href);
+                const classes = `link-btn${index > 0 ? " secondary" : ""}${isPlaceholder ? " placeholder-link" : ""}`;
+                const attributes = isPlaceholder
+                    ? 'data-placeholder="true"'
+                    : (isExternal ? 'target="_blank" rel="noopener noreferrer"' : "");
+
+                return `<a class="${classes}" href="${escapeHTML(href)}" ${attributes} aria-label="${escapeHTML(link.label)}${project ? "：" + escapeHTML(project.name) : ""}">
+                    ${getIcon(link.icon || "external")}
+                    <span>${escapeHTML(link.label)}</span>
+                </a>`;
+            }).join("") + `</div>`;
+        }
+
+        function renderPage(project, projectIndex, page, pageIndex) {
+            const totalPages = pad2(project.pages.length);
+            const tabId = `tab-${projectIndex}-${pageIndex}`;
+            const panelId = `panel-${projectIndex}-${pageIndex}`;
+            const body = (page.body || []).map(function (paragraph) {
+                return `<p>${escapeHTML(paragraph)}</p>`;
+            }).join("");
+            const bullets = (page.bullets || []).length > 0
+                ? `<ul class="highlights">${page.bullets.map(function (bullet) { return `<li>${escapeHTML(bullet)}</li>`; }).join("")}</ul>`
+                : "";
+            const note = page.note ? `<p class="callout">${escapeHTML(page.note)}</p>` : "";
+
+            return `<section class="page ${pageIndex === currentPage ? "is-active" : ""}" id="${panelId}" role="tabpanel" aria-labelledby="${tabId}" data-page="${pageIndex}" aria-hidden="${pageIndex === currentPage ? "false" : "true"}">
+                <div class="page-inner">
+                    <div class="page-copy">
+                        <p class="eyebrow">${pad2(pageIndex + 1)} / ${totalPages} · ${escapeHTML(page.label)}</p>
+                        <h3 class="page-title">${escapeHTML(page.title)}</h3>
+                        <p class="lead">${escapeHTML(page.lead)}</p>
+                        ${body}
+                        ${bullets}
+                        ${note}
+                        ${renderLinks(page.links, project)}
+                    </div>
+                    <aside class="page-aside">
+                        ${renderMockup(project)}
+                        ${renderMetrics(page.metrics)}
+                        ${renderTechStack(project)}
+                    </aside>
+                </div>
+            </section>`;
+        }
+
+        function renderProjectCard(project, projectIndex) {
+            const tabs = project.pages.map(function (page, pageIndex) {
+                return `<button class="tab ${pageIndex === currentPage ? "is-active" : ""}" id="tab-${projectIndex}-${pageIndex}" type="button" role="tab" aria-controls="panel-${projectIndex}-${pageIndex}" aria-selected="${pageIndex === currentPage}" tabindex="${pageIndex === currentPage ? 0 : -1}" data-page="${pageIndex}">${escapeHTML(page.label)}</button>`;
+            }).join("");
+
+            const pages = project.pages.map(function (page, pageIndex) {
+                return renderPage(project, projectIndex, page, pageIndex);
+            }).join("");
+
+            return `<article class="project-card ${projectIndex === currentProject ? "is-active" : ""}" data-project="${projectIndex}" aria-hidden="${projectIndex === currentProject ? "false" : "true"}" style="--mock-a:${project.mock.a};--mock-b:${project.mock.b};--mock-soft:${project.mock.soft}">
+                <header class="project-head">
+                    <div class="project-meta">
+                        <span class="number-badge">${escapeHTML(project.number)}</span>
+                        <span class="category-pill">${escapeHTML(project.category)}</span>
+                        <span class="year-pill">${escapeHTML(project.year)}</span>
+                    </div>
+                    <h2 class="project-title">${escapeHTML(project.name)}</h2>
+                    <p class="project-subtitle">${escapeHTML(project.subtitle)}</p>
+                    <div class="tabs" role="tablist" aria-label="${escapeHTML(project.name)} 内容页">${tabs}</div>
+                </header>
+                <div class="pages-viewport">
+                    <div class="pages-track">${pages}</div>
+                </div>
+            </article>`;
+        }
+
+        function renderDotsForProject(project) {
+            dotsEl.innerHTML = project.pages.map(function (page, index) {
+                return `<button class="dot ${index === currentPage ? "is-active" : ""}" type="button" data-page="${index}" aria-label="第 ${index + 1} 页：${escapeHTML(page.label)}"></button>`;
+            }).join("");
+            dotEls = Array.from(dotsEl.children);
+        }
+
+        function hydrateStaticIcons() {
+            document.querySelectorAll("[data-icon]").forEach(function (element) {
+                element.innerHTML = getIcon(element.getAttribute("data-icon"));
+            });
+        }
+
+        function cacheDynamicElements() {
+            projectCards = Array.from(projectTrack.children);
+            navItems = Array.from(projectNav.querySelectorAll(".nav-item"));
+            mobilePills = Array.from(mobileTrack.querySelectorAll(".mobile-project"));
+            navIndicator = document.getElementById("nav-indicator");
+            mobileIndicator = document.getElementById("mobile-indicator");
+        }
+
+        /* =========================================================
+         * 7. 状态更新
+         * ========================================================= */
+        function setInert(element, value) {
+            if (value) {
+                element.setAttribute("inert", "");
+            } else {
+                element.removeAttribute("inert");
+            }
+            element.setAttribute("aria-hidden", value ? "true" : "false");
+        }
+
+        function updateProjectTrack() {
+            projectTrack.style.transform = `translate3d(0, -${currentProject * 100}%, 0)`;
+
+            projectCards.forEach(function (card, index) {
+                const active = index === currentProject;
+                card.classList.toggle("is-active", active);
+                setInert(card, !active);
+            });
+        }
+
+        function updatePagesForCard(projectIndex, pageIndex) {
+            const card = projectCards[projectIndex];
+            if (!card) return;
+
+            const pagesTrack = card.querySelector(".pages-track");
+            const pages = card.querySelectorAll(".page");
+            const tabs = card.querySelectorAll(".tab");
+
+            pagesTrack.style.transform = `translate3d(-${pageIndex * 100}%, 0, 0)`;
+
+            pages.forEach(function (page, index) {
+                const active = index === pageIndex;
+                page.classList.toggle("is-active", active);
+                setInert(page, !active);
+            });
+
+            tabs.forEach(function (tab, index) {
+                const active = index === pageIndex;
+                tab.classList.toggle("is-active", active);
+                tab.setAttribute("aria-selected", String(active));
+                tab.tabIndex = active ? 0 : -1;
+            });
+        }
+
+        function updateFooter() {
+            dotEls.forEach(function (dot, index) {
+                dot.classList.toggle("is-active", index === currentPage);
+            });
+
+            const pageCount = PROJECTS[currentProject].pages.length;
+            pagerCount.textContent = `${pad2(currentPage + 1)} / ${pad2(pageCount)}`;
+            prevProjectBtn.disabled = currentProject === 0;
+            nextProjectBtn.disabled = currentProject === PROJECTS.length - 1;
+        }
+
+        function updateNavActive() {
+            navItems.forEach(function (item, index) {
+                const active = index === currentProject;
+                item.classList.toggle("is-active", active);
+                if (active) {
+                    item.setAttribute("aria-current", "true");
+                } else {
+                    item.removeAttribute("aria-current");
+                }
+            });
+
+            mobilePills.forEach(function (pill, index) {
+                const active = index === currentProject;
+                pill.classList.toggle("is-active", active);
+                if (active) {
+                    pill.setAttribute("aria-current", "true");
+                } else {
+                    pill.removeAttribute("aria-current");
+                }
+            });
+        }
+
+        function updateIndicators() {
+            const activeNav = projectNav.querySelector(".nav-item.is-active");
+            if (activeNav && navIndicator && activeNav.offsetParent !== null) {
+                navIndicator.style.height = `${activeNav.offsetHeight}px`;
+                navIndicator.style.transform = `translate3d(0, ${activeNav.offsetTop}px, 0)`;
+            }
+
+            const activePill = mobileTrack.querySelector(".mobile-project.is-active");
+            if (activePill && mobileIndicator && activePill.offsetParent !== null) {
+                mobileIndicator.style.width = `${activePill.offsetWidth}px`;
+                mobileIndicator.style.transform = `translate3d(${activePill.offsetLeft}px, 0, 0)`;
+            }
+        }
+
+        function scrollActiveMobilePill() {
+            if (!window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT}px)`).matches) return;
+            const activePill = mobileTrack.querySelector(".mobile-project.is-active");
+            if (activePill && typeof activePill.scrollIntoView === "function") {
+                activePill.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+            }
+        }
+
+        function announce() {
+            const project = PROJECTS[currentProject];
+            const page = project.pages[currentPage];
+            liveRegion.textContent = `${project.name}，第 ${currentPage + 1} 页，${page.label}`;
+        }
+
+        /* =========================================================
+         * 8. 导航
+         * ========================================================= */
+        function canNavigate() {
+            return performance.now() >= navLockedUntil;
+        }
+
+        function lockNavigation() {
+            navLockedUntil = performance.now() + NAV_COOLDOWN;
+        }
+
+        function goToProject(index, options) {
+            const settings = options || {};
+            const next = clamp(index, 0, PROJECTS.length - 1);
+
+            if (next === currentProject) return false;
+            if (settings.viaGesture && !canNavigate()) return false;
+
+            currentProject = next;
+            currentPage = 0;
+
+            updatePagesForCard(next, 0);
+            projectCards[next].querySelectorAll(".page").forEach(function (page) {
+                page.scrollTop = 0;
+            });
+
+            updateProjectTrack();
+            renderDotsForProject(PROJECTS[next]);
+            updateFooter();
+            updateNavActive();
+            announce();
+            lockNavigation();
+
+            requestAnimationFrame(function () {
+                updateIndicators();
+                scrollActiveMobilePill();
+            });
+
+            return true;
+        }
+
+        function goToPage(index, options) {
+            const settings = options || {};
+            const project = PROJECTS[currentProject];
+            const next = clamp(index, 0, project.pages.length - 1);
+
+            if (next === currentPage) return false;
+            if (settings.viaGesture && !canNavigate()) return false;
+
+            currentPage = next;
+            updatePagesForCard(currentProject, next);
+            updateFooter();
+            announce();
+            lockNavigation();
+
+            return true;
+        }
+
+        function navigateProject(delta, options) {
+            return goToProject(currentProject + delta, options);
+        }
+
+        function navigatePage(delta, options) {
+            return goToPage(currentPage + delta, options);
+        }
+
+        /* =========================================================
+         * 9. 手势与键盘
+         * ========================================================= */
+        function getActivePage() {
+            const card = projectCards[currentProject];
+            return card ? card.querySelector(".page.is-active") : null;
+        }
+
+        function canScroll(element, deltaY) {
+            if (!element) return false;
+            const maxScroll = element.scrollHeight - element.clientHeight;
+            if (maxScroll <= 1) return false;
+            return deltaY > 0 ? element.scrollTop < maxScroll - 1 : element.scrollTop > 1;
+        }
+
+        function onWheel(event) {
+            if (modalOpen) return;
+
+            const horizontalIntent = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.15;
+
+            if (horizontalIntent) {
+                const delta = event.shiftKey ? (event.deltaY || event.deltaX) : event.deltaX;
+                if (Math.abs(delta) < 6) return;
+                if (event.cancelable) event.preventDefault();
+                if (!canNavigate()) return;
+                navigatePage(delta > 0 ? 1 : -1, { viaGesture: true });
+                return;
+            }
+
+            if (Math.abs(event.deltaY) < 6) return;
+
+            const page = getActivePage();
+            const insidePage = page && page.contains(event.target);
+
+            // 内容页还能滚动时，优先让页面自然滚动；到边界后再切换项目。
+            if (insidePage && canScroll(page, event.deltaY)) return;
+
+            if (event.cancelable) event.preventDefault();
+            if (!canNavigate()) return;
+            navigateProject(event.deltaY > 0 ? 1 : -1, { viaGesture: true });
+        }
+
+        function onTouchStart(event) {
+            if (modalOpen || event.touches.length !== 1) return;
+            if (event.target.closest(".tabs")) return;
+
+            const touch = event.touches[0];
+            const page = getActivePage();
+
+            touchState = {
+                startX: touch.clientX,
+                startY: touch.clientY,
+                lastX: touch.clientX,
+                lastY: touch.clientY,
+                axis: null,
+                inPage: page ? page.contains(event.target) : false,
+                atTop: page ? page.scrollTop <= 1 : true,
+                atBottom: page ? page.scrollTop + page.clientHeight >= page.scrollHeight - 1 : true
+            };
+        }
+
+        function onTouchMove(event) {
+            if (!touchState || event.touches.length !== 1) return;
+
+            const touch = event.touches[0];
+            const dx = touch.clientX - touchState.startX;
+            const dy = touch.clientY - touchState.startY;
+
+            touchState.lastX = touch.clientX;
+            touchState.lastY = touch.clientY;
+
+            if (!touchState.axis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+                touchState.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+            }
+
+            if (touchState.axis === "x" && event.cancelable) {
+                event.preventDefault();
+            }
+        }
+
+        function onTouchEnd() {
+            if (!touchState) return;
+
+            const state = touchState;
+            touchState = null;
+
+            const dx = state.lastX - state.startX;
+            const dy = state.lastY - state.startY;
+
+            if (!canNavigate()) return;
+
+            if (state.axis === "x" && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                navigatePage(dx < 0 ? 1 : -1, { viaGesture: true });
+                return;
+            }
+
+            if (state.axis === "y" && Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+                const goNext = dy < 0;
+
+                if (state.inPage) {
+                    if (goNext && !state.atBottom) return;
+                    if (!goNext && !state.atTop) return;
+                }
+
+                navigateProject(goNext ? 1 : -1, { viaGesture: true });
+            }
+        }
+
+        function resetTouch() {
+            touchState = null;
+        }
+
+        function onKeyDown(event) {
+            if (modalOpen) {
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    closeShortcuts();
+                }
+                return;
+            }
+
+            if (event.ctrlKey || event.metaKey || event.altKey) return;
+            if (event.target.closest && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
+
+            if (event.key === "?" || event.key === "？") {
+                event.preventDefault();
+                openShortcuts();
+                return;
+            }
+
+            const projectDirection = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+            const pageDirection = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+
+            if (projectDirection !== 0) {
+                event.preventDefault();
+                if (!event.repeat) navigateProject(projectDirection);
+                return;
+            }
+
+            if (pageDirection !== 0) {
+                event.preventDefault();
+                if (!event.repeat) navigatePage(pageDirection);
+            }
+        }
+
+        function onResize() {
+            if (resizeFrame) return;
+            resizeFrame = requestAnimationFrame(function () {
+                resizeFrame = 0;
+                updateIndicators();
+            });
+        }
+
+        /* =========================================================
+         * 10. 主题、复制、Toast、弹窗
+         * ========================================================= */
+        function applyTheme(nextTheme, persist) {
+            theme = nextTheme === "dark" ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", theme);
+
+            if (persist) {
+                try {
+                    localStorage.setItem(THEME_KEY, theme);
+                } catch (error) {
+                    // 隐私模式下无法写入 localStorage 时忽略即可。
+                }
+            }
+
+            const themeMeta = document.getElementById("theme-color");
+            if (themeMeta) {
+                themeMeta.setAttribute("content", theme === "dark" ? "#070b14" : "#eef1f6");
+            }
+
+            document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+                const label = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
+                button.setAttribute("aria-label", label);
+                button.setAttribute("title", label);
+            });
+        }
+
+        function toggleTheme() {
+            applyTheme(theme === "dark" ? "light" : "dark", true);
+        }
+
+        async function copyEmail() {
+            const email = BLOG_CONFIG.email;
+
+            if (!email) {
+                showToast("请先在 BLOG_CONFIG.email 中配置邮箱");
+                return;
+            }
+
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                    await navigator.clipboard.writeText(email);
+                } else {
+                    throw new Error("clipboard unavailable");
+                }
+                showToast(`邮箱已复制：${email}`);
+            } catch (error) {
+                const textarea = document.createElement("textarea");
+                textarea.value = email;
+                textarea.setAttribute("readonly", "");
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+                document.body.appendChild(textarea);
+                textarea.select();
+
+                let copied = false;
+                try {
+                    copied = document.execCommand("copy");
+                } catch (fallbackError) {
+                    copied = false;
+                }
+                textarea.remove();
+
+                showToast(copied ? `邮箱已复制：${email}` : `邮箱：${email}`);
+            }
+        }
+
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.add("is-visible");
+            window.clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(function () {
+                toastEl.classList.remove("is-visible");
+            }, 2400);
+        }
+
+        function openShortcuts() {
+            if (modalOpen) return;
+            lastFocused = document.activeElement;
+            modalOpen = true;
+            modal.hidden = false;
+            appRoot.setAttribute("inert", "");
+            modalCloseButton.focus();
+        }
+
+        function closeShortcuts() {
+            if (!modalOpen) return;
+            modalOpen = false;
+            modal.hidden = true;
+            appRoot.removeAttribute("inert");
+
+            if (lastFocused && typeof lastFocused.focus === "function") {
+                lastFocused.focus();
+            }
+            lastFocused = null;
+        }
+
+        /* =========================================================
+         * 11. 事件绑定与初始化
+         * ========================================================= */
+        function handleClick(event) {
+            if (!(event.target instanceof Element)) return;
+
+            const closeTrigger = event.target.closest("[data-close-modal]");
+            if (closeTrigger) {
+                closeShortcuts();
+                return;
+            }
+
+            const themeTrigger = event.target.closest("[data-theme-toggle]");
+            if (themeTrigger) {
+                toggleTheme();
+                return;
+            }
+
+            const copyTrigger = event.target.closest("[data-copy-email]");
+            if (copyTrigger) {
+                copyEmail();
+                return;
+            }
+
+            const helpTrigger = event.target.closest("[data-open-shortcuts]");
+            if (helpTrigger) {
+                openShortcuts();
+                return;
+            }
+
+            const projectTrigger = event.target.closest(".nav-item, .mobile-project");
+            if (projectTrigger) {
+                goToProject(Number(projectTrigger.getAttribute("data-project")));
+                return;
+            }
+
+            const tabTrigger = event.target.closest(".tab");
+            if (tabTrigger) {
+                goToPage(Number(tabTrigger.getAttribute("data-page")));
+                return;
+            }
+
+            const dotTrigger = event.target.closest(".dot");
+            if (dotTrigger) {
+                goToPage(Number(dotTrigger.getAttribute("data-page")));
+                return;
+            }
+
+            if (event.target.closest("#prev-project")) {
+                navigateProject(-1);
+                return;
+            }
+
+            if (event.target.closest("#next-project")) {
+                navigateProject(1);
+                return;
+            }
+
+            const placeholderLink = event.target.closest(".placeholder-link");
+            if (placeholderLink) {
+                event.preventDefault();
+                showToast("示例链接：请在 PROJECTS 中替换为真实地址");
+            }
+        }
+
+        function bindEvents() {
+            document.addEventListener("click", handleClick);
+            document.addEventListener("keydown", onKeyDown);
+            window.addEventListener("resize", onResize);
+
+            stage.addEventListener("wheel", onWheel, { passive: false });
+            stage.addEventListener("touchstart", onTouchStart, { passive: true });
+            stage.addEventListener("touchmove", onTouchMove, { passive: false });
+            stage.addEventListener("touchend", onTouchEnd, { passive: true });
+            stage.addEventListener("touchcancel", resetTouch, { passive: true });
+        }
+
+        function init() {
+            renderProfile();
+            renderSidebarNav();
+            renderMobileProjects();
+            projectTrack.innerHTML = PROJECTS.map(renderProjectCard).join("");
+            renderDotsForProject(PROJECTS[0]);
+            hydrateStaticIcons();
+            cacheDynamicElements();
+
+            bindEvents();
+            applyTheme(theme, false);
+            updateProjectTrack();
+            updatePagesForCard(0, 0);
+            updateFooter();
+            updateNavActive();
+            announce();
+
+            requestAnimationFrame(updateIndicators);
+        }
+
+        init();
+    </script>
 </body>
-
 </html>
