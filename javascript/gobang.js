@@ -1,260 +1,524 @@
-const canvasContainer = document.getElementById("gobang");
-const canvas = document.createElement("canvas");
+"use strict";
 
-const cWidth = canvasContainer.clientWidth;
-const cHeight = canvasContainer.clientHeight;
-const cellNum = 15;
-const lianzhuNum = 5;
-const direction = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
+const BOARD_SIZE = 15;
+const WIN_LENGTH = 5;
+const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
+const AI_DELAY = 120;
+const DEFENSE_WEIGHT = 1.1;
+
+const direction = [
+    [0, 1], [1, 1], [1, 0], [1, -1],
+    [0, -1], [-1, -1], [-1, 0], [-1, 1]
+];
+const winDirections = [[1, 0], [0, 1], [1, 1], [1, -1]];
+const STAR_POINTS = [[3, 3], [3, 11], [11, 3], [11, 11], [7, 7]];
+
 const PieceMode = { None: 0, Black: 1, White: 2 };
-const GameMode = { Noplay: 0, PvC: 1, PvP: 2 };
 const SingleTypes = {
     WP: 0, OXP: 1, WXP: 2, OXXP: 3, WXXP: 4, OXXXP: 5, WXXXP: 6, OXXXXP: 7, WXXXXP: 8, WOOP: 9, WOP: 10, OP: 11, WXOP: 12, OXOP: 13, WXXOP: 14, OXXOP: 15, WXXXOP: 16, OXOXP: 17
 };
 const Categorys = {
     MakeKill: 0, AliveFour: 1, LongFive: 2, RushFour: 3, AliveThree: 4, SleepThree: 5, AliveTwo: 6, JumpTwo: 7, MiddleTwo: 8, SideTwo: 9, SleepTwo: 10, AliveOne: 11, SleepOne: 12, ThreeThree: 13, FourThree: 14, FourFour: 15
 };
-var chessMap = [];
-var chessOrder = [];
-var scoreMap = [];
-var startX = 0, startY = 0;
-var cellSize = 50;
-var pieceR = 22;
-var order = 0;
-var pieceMode = 0;
-var gameMode = GameMode.PvC;
 
-canvas.width = cWidth;
-canvas.height = cHeight;
-canvasContainer.appendChild(canvas);
-const context = canvas.getContext('2d');
+const boardContainer = document.getElementById("gobang");
+const statusElement = document.getElementById("gobang-status");
+const restartButton = document.getElementById("gobang-restart");
 
-boardCalculation();
-boardDraw();
-createNewChessBoard();
-mousePressEvent();
+const canvas = document.createElement("canvas");
+canvas.setAttribute("aria-label", "五子棋棋盘");
+boardContainer.appendChild(canvas);
+const context = canvas.getContext("2d");
 
-function boardCalculation() {
-    var boardLength = cHeight - 21;
-    var exLength = boardLength % cellNum;
-    cellSize = boardLength / cellNum;
-    pieceR = cellSize / 2 - cellSize / 15;
-    startX += (cWidth - boardLength + exLength) / 2 + pieceR + 15 + cellSize / 15;
-    startY += exLength / 2 + pieceR + 10 + cellSize / 15;
-    cellSize = Math.round(cellSize);
-    pieceR = Math.round(pieceR);
-    startX = Math.round(startX);
-    startY = Math.round(startY);
+let chessMap = [];
+let moveHistory = [];
+let currentPlayer = PieceMode.Black;
+let gameOver = false;
+let winner = PieceMode.None;
+let winningLine = [];
+let lastMove = null;
+let metrics = { width: 0, height: 0, cellSize: 0, originX: 0, originY: 0, pieceRadius: 0 };
+let aiTimer = 0;
+let layoutQueued = false;
+let resizeObserver = null;
+
+createEmptyBoard();
+bindEvents();
+layoutCanvas();
+updateStatus();
+
+/* ---------- 初始化与布局 ---------- */
+
+function bindEvents() {
+    canvas.addEventListener("click", handleCanvasClick);
+    restartButton.addEventListener("click", newGame);
+    window.addEventListener("resize", scheduleLayout);
+
+    if (typeof ResizeObserver === "function") {
+        resizeObserver = new ResizeObserver(scheduleLayout);
+        resizeObserver.observe(boardContainer);
+    }
 }
 
-function boardDraw() {
-    context.rect(startX - 5, startY - 5, (cellNum - 1) * cellSize + 10, (cellNum - 1) * cellSize + 10);
+function createEmptyBoard() {
+    chessMap = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(PieceMode.None));
+}
+
+function newGame() {
+    if (aiTimer) {
+        clearTimeout(aiTimer);
+        aiTimer = 0;
+    }
+
+    createEmptyBoard();
+    moveHistory = [];
+    currentPlayer = PieceMode.Black;
+    gameOver = false;
+    winner = PieceMode.None;
+    winningLine = [];
+    lastMove = null;
+
+    updateStatus();
+    drawAll();
+}
+
+function scheduleLayout() {
+    if (layoutQueued) {
+        return;
+    }
+
+    layoutQueued = true;
+    requestAnimationFrame(() => {
+        layoutQueued = false;
+        layoutCanvas();
+    });
+}
+
+function layoutCanvas() {
+    const width = Math.max(1, boardContainer.clientWidth);
+    const height = Math.max(1, boardContainer.clientHeight);
+    const available = Math.min(width, height);
+    const cellSize = available / (BOARD_SIZE + 1);
+    const gridSpan = cellSize * (BOARD_SIZE - 1);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+    metrics = {
+        width,
+        height,
+        cellSize,
+        originX: (width - gridSpan) / 2,
+        originY: (height - gridSpan) / 2,
+        pieceRadius: cellSize * 0.42
+    };
+
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    drawAll();
+}
+
+/* ---------- 绘制 ---------- */
+
+function drawAll() {
+    if (metrics.width <= 0 || metrics.height <= 0) {
+        return;
+    }
+
+    context.clearRect(0, 0, metrics.width, metrics.height);
+    drawBoardBackground();
+    drawGrid();
+    drawStarPoints();
+    drawPieces();
+    drawLastMove();
+    drawWinningLine();
+}
+
+function drawBoardBackground() {
+    const { cellSize, originX, originY } = metrics;
+    const gridSpan = cellSize * (BOARD_SIZE - 1);
+    const padding = cellSize * 0.55;
+
     context.fillStyle = "#fdea7b";
-    context.fill();
-    context.stroke();
+    context.fillRect(originX - padding, originY - padding, gridSpan + padding * 2, gridSpan + padding * 2);
 
-    for (let i = 0; i < cellNum; i++) {
-        context.moveTo(cellSize * i + startX, startY);
-        context.lineTo(cellSize * i + startX, (cellNum - 1) * cellSize + startY);
-        context.stroke();
-
-        context.moveTo(startX, cellSize * i + startY);
-        context.lineTo((cellNum - 1) * cellSize + startX, cellSize * i + startY);
-        context.stroke();
-    }
+    context.strokeStyle = "#c9b24a";
+    context.lineWidth = 1;
+    context.strokeRect(
+        originX - padding + 0.5,
+        originY - padding + 0.5,
+        gridSpan + padding * 2 - 1,
+        gridSpan + padding * 2 - 1
+    );
 }
 
-function createNewChessBoard() {
-    for (var i = 0; i < cellNum; i++) {
-        chessMap[i] = [];
-        for (var j = 0; j < cellNum; j++) {
-            chessMap[i][j] = 0;
-        }
-    }
+function drawGrid() {
+    const { cellSize, originX, originY } = metrics;
+    const gridSpan = cellSize * (BOARD_SIZE - 1);
 
-    for (var i = 0; i < Math.pow(cellNum, 2); i++) {
-        chessOrder[i] = [];
-        for (var j = 0; j < 2; j++) {
-            chessOrder[i][j] = 0;
-        }
-    }
-
-    pieceMode = PieceMode.Black;
-}
-
-function mousePressEvent() {
-    canvas.addEventListener('click', e => {
-        let { offsetX: x, offsetY: y } = e;
-
-        var cx = x - startX;
-        var cy = y - startY;
-
-        var pieceDX = ((cx % cellSize) > (cellSize / 2) ? cellSize : 0) - cx % cellSize;
-        var pieceDY = ((cy % cellSize) > (cellSize / 2) ? cellSize : 0) - cy % cellSize;
-
-        var pieceX = (cx / cellSize + ((cx % cellSize) > (cellSize / 2)));
-        var pieceY = (cy / cellSize + ((cy % cellSize) > (cellSize / 2)));
-
-        pieceX = Math.floor(pieceX);
-        pieceY = Math.floor(pieceY);
-
-        var pieceDistance = Math.sqrt(Math.pow(pieceDX, 2) + Math.pow(pieceDY, 2));
-
-        pieceX = (pieceX >= 0 && pieceX < cellNum && pieceDistance <= pieceR) ? pieceX : -1;
-        pieceY = (pieceY >= 0 && pieceY < cellNum && pieceDistance <= pieceR) ? pieceY : -1;
-
-        if (pieceX != -1 && pieceY != -1 && chessMap[pieceX][pieceY] == PieceMode.None) {
-            chessMap[pieceX][pieceY] = pieceMode;
-            chessOrder[order][0] = pieceX;
-            chessOrder[order][1] = pieceY;
-            order++;
-            pieceDraw(pieceX, pieceY, pieceMode);
-            chessPlaying();
-        }
-    }
-    )
-}
-
-function chessPlaying() {
-    if (!winnerJudgment()) {
-        pieceMode = (pieceMode == PieceMode.Black) ? PieceMode.White : PieceMode.Black;
-    }
-
-    if (gameMode == GameMode.PvC && pieceMode == PieceMode.White) {
-        AIPlay();
-    }
-}
-
-function winnerJudgment() {
-    if (order == Math.pow(cellNum, 2)) {
-        winGame(PieceMode.None);
-        return true;
-    }
-    else if (lianziJudgment()) {
-        winGame(pieceMode);
-        return true;
-    }
-    return false;
-}
-
-function winGame(pm) {
-    if (pm == PieceMode.Black)
-        confirm("黑子获胜！")
-    else if (pm == PieceMode.White)
-        confirm("白子获胜！")
-    else
-        confirm("平局！");
-}
-
-function lianziJudgment() {
-    if (order == 0)
-        return false;
-
-    var directLine = [0, 0, 0, 0];
-
-    for (var i = 0; i < 8; i++) {
-        for (var j = 1; j < lianzhuNum; j++) {
-            var px = chessOrder[order - 1][0] + j * direction[i][0];
-            var py = chessOrder[order - 1][1] + j * direction[i][1];
-
-            if (px < cellNum && px >= 0 && py < cellNum && py >= 0) {
-                if (chessMap[px][py] == pieceMode) {
-                    directLine[i % 4] += 1;
-                    if (directLine[i % 4] == lianzhuNum - 1) {
-                        return true;
-                    }
-                }
-                else {
-                    break;
-                }
-            }
-        }
-    }
-
-    return false;
-}
-
-function pieceDraw(px, py, piecemode) {
-    px = startX + px * cellSize;
-    py = startY + py * cellSize;
-    const gradient = context.createRadialGradient(px + Math.floor(pieceR * 2 / 5), py - Math.floor(pieceR * 2 / 5), 0, px + Math.floor(pieceR * 2 / 5), py - Math.floor(pieceR * 2 / 5), Math.ceil(pieceR / 2));
-    gradient.addColorStop(0, piecemode === PieceMode.Black ? '#ccc' : '#fff');
-    gradient.addColorStop(1, piecemode === PieceMode.Black ? '#000' : '#ccc');
-    context.fillStyle = gradient;
     context.beginPath();
-    context.arc(px, py, pieceR, 0, 2 * Math.PI);
+    context.strokeStyle = "#5c4a1c";
+    context.lineWidth = 1;
+
+    for (let i = 0; i < BOARD_SIZE; i++) {
+        const offset = i * cellSize;
+        context.moveTo(originX + offset, originY);
+        context.lineTo(originX + offset, originY + gridSpan);
+        context.moveTo(originX, originY + offset);
+        context.lineTo(originX + gridSpan, originY + offset);
+    }
+
+    context.stroke();
+}
+
+function drawStarPoints() {
+    const { cellSize, originX, originY } = metrics;
+    const radius = Math.max(2, cellSize * 0.08);
+
+    context.fillStyle = "#5c4a1c";
+    for (const [x, y] of STAR_POINTS) {
+        context.beginPath();
+        context.arc(originX + x * cellSize, originY + y * cellSize, radius, 0, Math.PI * 2);
+        context.fill();
+    }
+}
+
+function drawPieces() {
+    for (let x = 0; x < BOARD_SIZE; x++) {
+        for (let y = 0; y < BOARD_SIZE; y++) {
+            if (chessMap[x][y] !== PieceMode.None) {
+                drawPiece(x, y, chessMap[x][y]);
+            }
+        }
+    }
+}
+
+function drawPiece(x, y, player) {
+    const { cellSize, originX, originY, pieceRadius } = metrics;
+    const cx = originX + x * cellSize;
+    const cy = originY + y * cellSize;
+    const gradient = context.createRadialGradient(
+        cx - pieceRadius * 0.35,
+        cy - pieceRadius * 0.35,
+        pieceRadius * 0.15,
+        cx,
+        cy,
+        pieceRadius
+    );
+
+    if (player === PieceMode.Black) {
+        gradient.addColorStop(0, "#666");
+        gradient.addColorStop(1, "#000");
+    } else {
+        gradient.addColorStop(0, "#fff");
+        gradient.addColorStop(1, "#c8c8c8");
+    }
+
+    context.beginPath();
+    context.arc(cx, cy, pieceRadius, 0, Math.PI * 2);
+    context.fillStyle = gradient;
     context.fill();
-    context.closePath();
+    context.lineWidth = Math.max(1, pieceRadius * 0.06);
+    context.strokeStyle = player === PieceMode.Black ? "rgba(0, 0, 0, 0.45)" : "rgba(120, 120, 120, 0.45)";
+    context.stroke();
 }
 
-function AIPlay() {
-    var maxScore = 0;
-    var mx = -1, my = -1;
-    var maxScoreMap = [];
-    for (var i = 0; i < cellNum; i++) {
-        scoreMap[i] = [];
-        for (var j = 0; j < cellNum; j++) {
-            scoreMap[i][j] = 0;
-        }
-    }
-    // 遍历所有空位判断周围八个方向类型
-    for (var i = 0; i < cellNum; i++) {
-        for (var j = 0; j < cellNum; j++) {
-            if (chessMap[i][j] == PieceMode.None && gameMode != GameMode.Noplay) {
-                scoreMap[i][j] += WeightedCalculation(typesConvert(roundErgodic(i, j, PieceMode.Black), PieceMode.Black), PieceMode.Black);
-                scoreMap[i][j] += WeightedCalculation(typesConvert(roundErgodic(i, j, PieceMode.White), PieceMode.White), PieceMode.White);
-            }
-        }
+function drawLastMove() {
+    if (!lastMove) {
+        return;
     }
 
-    // 查找最大权重
-    for (var i = 0; i < cellNum; i++) {
-        for (var j = 0; j < cellNum; j++) {
-            if (scoreMap[i][j] > maxScore) {
-                maxScore = scoreMap[i][j];
-            }
-        }
-    }
+    const { cellSize, originX, originY, pieceRadius } = metrics;
+    const cx = originX + lastMove.x * cellSize;
+    const cy = originY + lastMove.y * cellSize;
 
-    // 寻找所有最大权重坐标
-    for (var i = 0; i < cellNum; i++) {
-        for (var j = 0; j < cellNum; j++) {
-            if (scoreMap[i][j] == maxScore) {
-                var maxScoreAddr = [];
-                maxScoreAddr.push(i);
-                maxScoreAddr.push(j);
-                maxScoreMap.push(maxScoreAddr);
-            }
-        }
-    }
-
-    // 获取随机坐标
-    var r = Math.floor(Math.random() * maxScoreMap.length);
-    mx = maxScoreMap[r][0];
-    my = maxScoreMap[r][1];
-
-    // 放置棋子
-    if (mx != -1 && my != -1) {
-        chessMap[mx][my] = PieceMode.White;
-        pieceDraw(mx, my, PieceMode.White);
-        chessOrder[order][0] = mx;
-        chessOrder[order][1] = my;
-        order++;
-    }
-
-    chessPlaying();
+    context.beginPath();
+    context.arc(cx, cy, Math.max(2, pieceRadius * 0.18), 0, Math.PI * 2);
+    context.fillStyle = "#e53935";
+    context.fill();
 }
+
+function drawWinningLine() {
+    if (winningLine.length === 0) {
+        return;
+    }
+
+    const { cellSize, originX, originY } = metrics;
+    const first = winningLine[0];
+    const last = winningLine[winningLine.length - 1];
+
+    context.beginPath();
+    context.moveTo(originX + first.x * cellSize, originY + first.y * cellSize);
+    context.lineTo(originX + last.x * cellSize, originY + last.y * cellSize);
+    context.strokeStyle = "rgba(229, 57, 53, 0.75)";
+    context.lineWidth = Math.max(3, cellSize * 0.1);
+    context.lineCap = "round";
+    context.stroke();
+}
+
+/* ---------- 对局流程 ---------- */
+
+function handleCanvasClick(event) {
+    if (gameOver || currentPlayer !== PieceMode.Black) {
+        return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const col = Math.round((x - metrics.originX) / metrics.cellSize);
+    const row = Math.round((y - metrics.originY) / metrics.cellSize);
+
+    if (!inBounds(col, row) || chessMap[col][row] !== PieceMode.None) {
+        return;
+    }
+
+    placeMove(col, row, PieceMode.Black);
+}
+
+function placeMove(x, y, player) {
+    if (gameOver || player !== currentPlayer) {
+        return false;
+    }
+
+    if (!inBounds(x, y) || chessMap[x][y] !== PieceMode.None) {
+        return false;
+    }
+
+    chessMap[x][y] = player;
+    moveHistory.push({ x, y, player });
+    lastMove = { x, y, player };
+
+    const line = findWinningLine(x, y, player);
+    if (line) {
+        winningLine = line;
+        winner = player;
+        gameOver = true;
+        drawAll();
+        updateStatus();
+        return true;
+    }
+
+    if (moveHistory.length === CELL_COUNT) {
+        winningLine = [];
+        winner = PieceMode.None;
+        gameOver = true;
+        drawAll();
+        updateStatus();
+        return true;
+    }
+
+    currentPlayer = player === PieceMode.Black ? PieceMode.White : PieceMode.Black;
+    drawAll();
+    updateStatus();
+
+    if (currentPlayer === PieceMode.White) {
+        scheduleAI();
+    }
+
+    return true;
+}
+
+function updateStatus() {
+    if (gameOver) {
+        if (winner === PieceMode.None) {
+            statusElement.textContent = "平局";
+        } else if (winner === PieceMode.Black) {
+            statusElement.textContent = "黑棋获胜！";
+        } else {
+            statusElement.textContent = "白棋获胜！";
+        }
+        statusElement.dataset.state = "over";
+        return;
+    }
+
+    statusElement.textContent = currentPlayer === PieceMode.Black ? "你的回合（黑棋）" : "电脑思考中…";
+    statusElement.dataset.state = "playing";
+}
+
+function inBounds(x, y) {
+    return x >= 0 && x < BOARD_SIZE && y >= 0 && y < BOARD_SIZE;
+}
+
+function findWinningLine(x, y, player) {
+    for (const [dx, dy] of winDirections) {
+        const line = [{ x, y }];
+
+        for (const sign of [-1, 1]) {
+            let nx = x + dx * sign;
+            let ny = y + dy * sign;
+
+            while (inBounds(nx, ny) && chessMap[nx][ny] === player) {
+                if (sign < 0) {
+                    line.unshift({ x: nx, y: ny });
+                } else {
+                    line.push({ x: nx, y: ny });
+                }
+                nx += dx * sign;
+                ny += dy * sign;
+            }
+        }
+
+        if (line.length >= WIN_LENGTH) {
+            return line;
+        }
+    }
+
+    return null;
+}
+
+/* ---------- AI ---------- */
+
+function scheduleAI() {
+    if (aiTimer) {
+        return;
+    }
+
+    aiTimer = window.setTimeout(() => {
+        aiTimer = 0;
+
+        if (gameOver || currentPlayer !== PieceMode.White) {
+            return;
+        }
+
+        aiPlay();
+    }, AI_DELAY);
+}
+
+function aiPlay() {
+    if (gameOver || currentPlayer !== PieceMode.White) {
+        return;
+    }
+
+    const candidates = getCandidates();
+    if (candidates.length === 0) {
+        return;
+    }
+
+    // 1. 自己能成五，直接赢
+    let winningMoves = candidates.filter(({ x, y }) => isWinningMove(x, y, PieceMode.White));
+    if (winningMoves.length > 0) {
+        const move = pickRandom(winningMoves);
+        placeMove(move.x, move.y, PieceMode.White);
+        return;
+    }
+
+    // 2. 对方下一步能成五，必须堵
+    let blockingMoves = candidates.filter(({ x, y }) => isWinningMove(x, y, PieceMode.Black));
+    if (blockingMoves.length > 0) {
+        const move = pickRandom(blockingMoves);
+        placeMove(move.x, move.y, PieceMode.White);
+        return;
+    }
+
+    // 3. 其余情况沿用原有的棋型评分，只计算已有棋子附近的候选点
+    let bestScore = -Infinity;
+    let bestMoves = [];
+
+    for (const { x, y } of candidates) {
+        const attack = WeightedCalculation(typesConvert(roundErgodic(x, y, PieceMode.White)));
+        const defend = WeightedCalculation(typesConvert(roundErgodic(x, y, PieceMode.Black))) * DEFENSE_WEIGHT;
+        const score = attack + defend;
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestMoves = [{ x, y }];
+        } else if (score === bestScore) {
+            bestMoves.push({ x, y });
+        }
+    }
+
+    if (bestMoves.length === 0) {
+        bestMoves = candidates;
+    }
+
+    const move = pickRandom(bestMoves);
+    placeMove(move.x, move.y, PieceMode.White);
+}
+
+function getCandidates() {
+    const candidates = [];
+    let hasStone = false;
+
+    outer:
+    for (let x = 0; x < BOARD_SIZE; x++) {
+        for (let y = 0; y < BOARD_SIZE; y++) {
+            if (chessMap[x][y] !== PieceMode.None) {
+                hasStone = true;
+                break outer;
+            }
+        }
+    }
+
+    if (!hasStone) {
+        const center = Math.floor(BOARD_SIZE / 2);
+        return [{ x: center, y: center }];
+    }
+
+    for (let x = 0; x < BOARD_SIZE; x++) {
+        for (let y = 0; y < BOARD_SIZE; y++) {
+            if (chessMap[x][y] === PieceMode.None && hasNeighbor(x, y, 2)) {
+                candidates.push({ x, y });
+            }
+        }
+    }
+
+    if (candidates.length === 0) {
+        for (let x = 0; x < BOARD_SIZE; x++) {
+            for (let y = 0; y < BOARD_SIZE; y++) {
+                if (chessMap[x][y] === PieceMode.None) {
+                    candidates.push({ x, y });
+                }
+            }
+        }
+    }
+
+    return candidates;
+}
+
+function hasNeighbor(x, y, radius) {
+    for (let dx = -radius; dx <= radius; dx++) {
+        for (let dy = -radius; dy <= radius; dy++) {
+            if (dx === 0 && dy === 0) {
+                continue;
+            }
+
+            const nx = x + dx;
+            const ny = y + dy;
+            if (inBounds(nx, ny) && chessMap[nx][ny] !== PieceMode.None) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+function isWinningMove(x, y, player) {
+    chessMap[x][y] = player;
+    const line = findWinningLine(x, y, player);
+    chessMap[x][y] = PieceMode.None;
+    return line !== null;
+}
+
+function pickRandom(items) {
+    return items[Math.floor(Math.random() * items.length)];
+}
+
+/* ---------- 棋型识别与评分（沿用原有逻辑） ---------- */
 
 function roundErgodic(x, y, pm) {
     var roundType = [0, 0, 0, 0, 0, 0, 0, 0];
 
     for (var m = 0; m < 8; m++) {
         if (roundType[m] == 0) {
-            for (var n = 1; n <= lianzhuNum; n++) {
+            for (var n = 1; n <= WIN_LENGTH; n++) {
                 var px = x + n * direction[m][0];
                 var py = y + n * direction[m][1];
 
-                if (px < cellNum && px >= 0 && py < cellNum && py >= 0) {
+                if (px < BOARD_SIZE && px >= 0 && py < BOARD_SIZE && py >= 0) {
                     if (roundType[m] == SingleTypes.OXOXP) {
                         if (chessMap[px][py] != PieceMode.None)
                             roundType[m] = SingleTypes.OXP;
@@ -307,7 +571,7 @@ function roundErgodic(x, y, pm) {
     return roundType;
 }
 
-function typesConvert(types, pm) {
+function typesConvert(types) {
     var categorys = [];
     for (var i = 0; i < Object.keys(Categorys).length; i++) {
         categorys[i] = 0;
@@ -431,33 +695,19 @@ function typesConvert(types, pm) {
     return categorys;
 }
 
-function WeightedCalculation(categorys, pm) {
+function WeightedCalculation(categorys) {
     var weight = 0;
 
-    if (pm == PieceMode.Black) {
-        weight += categorys[Categorys.SleepOne] * 1;
-        weight += categorys[Categorys.AliveOne] * 1;
-        weight += categorys[Categorys.SleepTwo] * 1;
-        weight += (categorys[Categorys.AliveTwo] + categorys[Categorys.JumpTwo] + categorys[Categorys.MiddleTwo] + categorys[Categorys.SideTwo]) * 5;
-        weight += categorys[Categorys.SleepThree] * 10;
-        weight += (categorys[Categorys.ThreeThree] + categorys[Categorys.FourFour] + categorys[Categorys.FourThree]) * 100;
-        weight += categorys[Categorys.AliveThree] * 150;
-        weight += categorys[Categorys.RushFour] * 500;
-        weight += categorys[Categorys.LongFive] * 500;
-        weight += categorys[Categorys.AliveFour] * 500;
-    }
-    else if (pm == PieceMode.White) {
-        weight += categorys[Categorys.SleepOne] * 1;
-        weight += categorys[Categorys.AliveOne] * 5;
-        weight += categorys[Categorys.SleepTwo] * 10;
-        weight += (categorys[Categorys.AliveTwo] + categorys[Categorys.JumpTwo] + categorys[Categorys.MiddleTwo] + categorys[Categorys.SideTwo]) * 15;
-        weight += categorys[Categorys.SleepThree] * 160;
-        weight += (categorys[Categorys.ThreeThree] + categorys[Categorys.FourFour] + categorys[Categorys.FourThree]) * 120;
-        weight += categorys[Categorys.AliveThree] * 200;
-        weight += categorys[Categorys.RushFour] * 1000;
-        weight += categorys[Categorys.LongFive] * 1000;
-        weight += categorys[Categorys.AliveFour] * 1000;
-    }
+    weight += categorys[Categorys.SleepOne] * 1;
+    weight += categorys[Categorys.AliveOne] * 5;
+    weight += categorys[Categorys.SleepTwo] * 10;
+    weight += (categorys[Categorys.AliveTwo] + categorys[Categorys.JumpTwo] + categorys[Categorys.MiddleTwo] + categorys[Categorys.SideTwo]) * 15;
+    weight += categorys[Categorys.SleepThree] * 160;
+    weight += (categorys[Categorys.ThreeThree] + categorys[Categorys.FourFour] + categorys[Categorys.FourThree]) * 120;
+    weight += categorys[Categorys.AliveThree] * 200;
+    weight += categorys[Categorys.RushFour] * 1000;
+    weight += categorys[Categorys.LongFive] * 1000;
+    weight += categorys[Categorys.AliveFour] * 1000;
 
     return weight;
 }

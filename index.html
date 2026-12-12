@@ -1,106 +1,106 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AwwwCat 的个人博客：日志、项目与前端小游戏。">
     <title>AwwwCat 个人博客</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            background: #f1f1f1;
-        }
-    </style>
     <link rel="stylesheet" href="./css/navigation_bar.css">
-    <link rel="stylesheet" href="./css/right_bar.css">
-    <link rel="stylesheet" href="./css/test.css">
-    <link rel="stylesheet" href="./css/course.css">
+    <link rel="stylesheet" href="./css/home.css">
 </head>
 
 <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+
     <div id="topnav">
-        <ul>
-            <li id="title">AwwwCat 个人博客</li>
-            <li><a class="right" href="./test.html">JS测试</a></li>
-            <li><a href="./gobang.html">五子棋</a></li>
-            <li><a href="./project.html">项目</a></li>
-            <li><a class="active" href="./index.html">主页</a></li>
-        </ul>
+        <nav aria-label="主导航">
+            <ul>
+                <li id="title">AwwwCat 个人博客</li>
+                <li><a class="active" href="./index.html" aria-current="page">主页</a></li>
+                <li><a href="./project.html">项目</a></li>
+                <li><a href="./gobang.html">五子棋</a></li>
+                <li><a href="./test.html">JS测试</a></li>
+            </ul>
+        </nav>
     </div>
 
-    <div id="lftbar">
-        <div id="log">
-            <h2>日志</h2>
-            <p class="time">2024/4/30</p>
-            <p>添加了色图！</p>
-            <button onclick="showImage()">点我查看劲爆色图</button>
-            <p class="time">2024/4/29</p>
-            <p>开始搭个人网站！</p>
-        </div>
-    </div>
+    <main id="main" class="home" tabindex="-1">
+        <h1 class="sr-only">AwwwCat 个人博客</h1>
 
-    <div id="course" class="row">
-        <div class="column">
-            <div class="image">
-                <img id="sex_image1" src="" />
-            </div>
-            <div class="p">
-                <p>色图</p>
-            </div>
-        </div>
+        <aside class="sidebar">
+            <section class="card log" aria-labelledby="log-title">
+                <h2 id="log-title">日志</h2>
 
-        <div class="column">
-            <div class="image">
-                <img id="sex_image2" src="" />
-            </div>
-            <div class="p">
-                <p>色图</p>
-            </div>
-        </div>
+                <article class="log-entry">
+                    <p class="time"><time datetime="2024-04-30">2024/4/30</time></p>
+                    <p>添加了色图！</p>
+                    <button type="button" id="load-images">点我查看劲爆色图</button>
+                </article>
 
-        <div class="column">
-            <div class="image">
-                <img id="sex_image3" src="" />
-            </div>
-            <div class="p">
-                <p>色图</p>
-            </div>
-        </div>
-    </div>
-    <div id="course" class="row">
-        <div class="column">
-            <div class="image">
-                <img id="sex_image4" src="" />
-            </div>
-            <div class="p">
-                <p>色图</p>
-            </div>
-        </div>
+                <article class="log-entry">
+                    <p class="time"><time datetime="2024-04-29">2024/4/29</time></p>
+                    <p>开始搭个人网站！</p>
+                </article>
+            </section>
+        </aside>
 
-        <div class="column">
-            <div class="image">
-                <img id="sex_image5" src="" />
-            </div>
-            <div class="p">
-                <p>色图</p>
-            </div>
-        </div>
+        <section class="content" aria-labelledby="gallery-title">
+            <h2 id="gallery-title" class="sr-only">图片</h2>
 
-        <div class="column">
-            <div class="image">
-                <img id="sex_image6" src="" />
-            </div>
-            <div class="p">
-                <p>色图</p>
-            </div>
-        </div>
-    </div>
+            <div class="gallery">
+                <figure class="photo-card">
+                    <div class="frame">
+                        <img alt="图片 1" hidden>
+                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
+                    </div>
+                    <figcaption>色图</figcaption>
+                </figure>
 
-    <div style="padding:20px;margin-top:30px;height:1500px;">
-    </div>
+                <figure class="photo-card">
+                    <div class="frame">
+                        <img alt="图片 2" hidden>
+                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
+                    </div>
+                    <figcaption>色图</figcaption>
+                </figure>
+
+                <figure class="photo-card">
+                    <div class="frame">
+                        <img alt="图片 3" hidden>
+                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
+                    </div>
+                    <figcaption>色图</figcaption>
+                </figure>
+
+                <figure class="photo-card">
+                    <div class="frame">
+                        <img alt="图片 4" hidden>
+                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
+                    </div>
+                    <figcaption>色图</figcaption>
+                </figure>
+
+                <figure class="photo-card">
+                    <div class="frame">
+                        <img alt="图片 5" hidden>
+                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
+                    </div>
+                    <figcaption>色图</figcaption>
+                </figure>
+
+                <figure class="photo-card">
+                    <div class="frame">
+                        <img alt="图片 6" hidden>
+                        <span class="frame-hint" aria-hidden="true">暂无图片</span>
+                    </div>
+                    <figcaption>色图</figcaption>
+                </figure>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">AwwwCat · 个人博客</footer>
 
     <script src="./javascript/index.js"></script>
 </body>

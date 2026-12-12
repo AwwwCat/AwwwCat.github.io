@@ -1,45 +1,95 @@
+:root {
+    --nav-height: 56px;
+}
+
 div#topnav {
     position: fixed;
     top: 0;
-    width: 100%;
+    right: 0;
+    left: 0;
+    z-index: 1000;
+    background: #222;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.14);
 }
 
 div#topnav ul {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    background-color: #333;
+    display: flex;
+    align-items: stretch;
+    max-width: 1160px;
+    min-height: var(--nav-height);
+    margin: 0 auto;
+    padding: 0 20px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+div#topnav ul::-webkit-scrollbar {
+    display: none;
+}
+
+div#topnav li {
+    display: flex;
+    flex: 0 0 auto;
 }
 
 div#topnav li#title {
-    float: left;
-    color: white;
-    display: block;
-    text-align: center;
-    margin-left: 20px;
-    padding: 14px 16px;
-    text-decoration: none;
+    align-items: center;
+    margin-right: auto;
+    padding-right: 24px;
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 div#topnav li a {
-    float: right;
-    display: block;
-    color: white;
-    text-align: center;
-    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    color: #d6d6d6;
     text-decoration: none;
-    border-left: 1px solid #bbb;
-}
-
-div#topnav li a.right {
-    margin-right: 20px;
-}
-
-div#topnav li a.active {
-    background-color: #4CAF50;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 div#topnav li a:hover {
-    background-color: #111;
+    background: #111;
+    color: #fff;
+}
+
+div#topnav li a.active {
+    background: #4caf50;
+    color: #fff;
+}
+
+div#topnav li a:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+}
+
+@media (max-width: 640px) {
+    div#topnav ul {
+        padding: 0 12px;
+    }
+
+    div#topnav li#title {
+        padding-right: 12px;
+        font-size: 0.9375rem;
+    }
+
+    div#topnav li a {
+        padding: 0 12px;
+    }
+}
+
+@media (max-width: 460px) {
+    div#topnav li#title {
+        display: none;
+    }
+
+    div#topnav ul {
+        justify-content: center;
+    }
 }

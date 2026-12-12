@@ -1,9 +1,103 @@
-div#gobang {
-    height: 90vh;
-    width: 80%;
-    margin-top: 70px;
-    margin-left: 10%;
-    margin-right: 10%;
-    background-color: white;
-    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    background: #f1f1f1;
+    color: #1f2328;
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.gobang-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 84px 12px 32px;
+}
+
+#gobang-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: min(80vw, calc(90vh - 110px), 860px);
+    margin-bottom: 12px;
+}
+
+#gobang-status {
+    margin: 0;
+    color: #4a4f57;
+    font-size: 0.95rem;
+}
+
+#gobang-status[data-state="over"] {
+    color: #1f2328;
+    font-weight: 600;
+}
+
+#gobang-restart {
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: #4caf50;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.28);
+    transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+#gobang-restart:hover {
+    background: #3d8f41;
+}
+
+#gobang-restart:active {
+    transform: translateY(1px);
+}
+
+#gobang-restart:focus-visible {
+    outline: 3px solid rgba(76, 175, 80, 0.35);
+    outline-offset: 2px;
+}
+
+#gobang {
+    width: min(80vw, calc(90vh - 110px), 860px);
+    aspect-ratio: 1 / 1;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 6px 20px rgba(0, 0, 0, 0.19);
+    overflow: hidden;
+}
+
+#gobang canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: manipulation;
+}
+
+.gobang-noscript {
+    margin-top: 20px;
+    color: #4a4f57;
+}
+
+@media (max-width: 600px) {
+    .gobang-page {
+        padding-top: 72px;
+    }
+
+    #gobang-toolbar,
+    #gobang {
+        width: min(100%, calc(90vh - 100px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #gobang-restart {
+        transition: none;
+    }
 }

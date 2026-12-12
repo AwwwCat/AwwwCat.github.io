@@ -1,38 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AwwwCat 个人博客</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            background: #f1f1f1;
-        }
-    </style>
+    <title>五子棋 - AwwwCat 个人博客</title>
     <link rel="stylesheet" href="./css/navigation_bar.css">
     <link rel="stylesheet" href="./css/gobang.css">
-    <link rel="stylesheet" href="./css/course.css">
 </head>
 
 <body>
     <div id="topnav">
-        <ul id="topnav">
-            <li id="title">AwwwCat 个人博客</li>
-            <li id="nav"><a class="right" href="./test.html">JS测试</a></li>
-            <li id="nav"><a class="active" href="./gobang.html">五子棋</a></li>
-            <li id="nav"><a href="./project.html">项目</a></li>
-            <li id="nav"><a href="./index.html">主页</a></li>
-        </ul>
+        <nav aria-label="主导航">
+            <ul>
+                <li id="title">AwwwCat 个人博客</li>
+                <li><a href="./index.html">主页</a></li>
+                <li><a href="./project.html">项目</a></li>
+                <li><a class="active" href="./gobang.html" aria-current="page">五子棋</a></li>
+                <li><a href="./test.html">JS测试</a></li>
+            </ul>
+        </nav>
     </div>
 
-    <div id="gobang">
-    </div>
+    <main class="gobang-page">
+        <div id="gobang-toolbar">
+            <p id="gobang-status" role="status" aria-live="polite">你的回合（黑棋）</p>
+            <button id="gobang-restart" type="button">重新开始</button>
+        </div>
+
+        <div id="gobang"></div>
+
+        <noscript>
+            <p class="gobang-noscript">请启用 JavaScript 后刷新页面。</p>
+        </noscript>
+    </main>
 
     <script src="./javascript/gobang.js"></script>
-
 </body>
+
+</html>
